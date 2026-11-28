@@ -41,6 +41,8 @@ interface SidebarProps {
   onClose: () => void;
   theme: 'light' | 'dark';
   onSetTheme: (theme: 'light' | 'dark') => void;
+  authUser?: any;
+  onLogout?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -52,7 +54,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   onClose,
   theme,
-  onSetTheme
+  onSetTheme,
+  authUser,
+  onLogout
 }) => {
   // Close on Escape key for mobile/overlay convenience
   useEffect(() => {
@@ -227,6 +231,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span>TA {school.tahun}</span>
             </div>
           </div>
+
+          {authUser && (
+            <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-400 truncate">
+                  {authUser.displayName || authUser.email}
+                </div>
+                <div className="text-[10px] text-stone-500 truncate">{authUser.email}</div>
+              </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Keluar / Logout dari Akun Google"
+                className="px-2 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer shrink-0"
+              >
+                Keluar
+              </button>
+            </div>
+          )}
         </div>
       </aside>
     </>

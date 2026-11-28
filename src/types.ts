@@ -17,6 +17,8 @@ export interface SchoolInfo {
   yayasan: string;
   logoL?: string;
   logoR?: string;
+  appIcon?: string;
+  favicon?: string;
 }
 
 export type ScoreTuple = [number | null, number | null, number | null]; // [Tajwid, Makhroj, Kelancaran]

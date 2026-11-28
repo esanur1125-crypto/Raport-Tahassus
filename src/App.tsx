@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AppState, Student, SchoolInfo, JournalEntry, AttendanceDay, ClassTarget } from './types';
 import { loadAppState, saveAppState, ParsedImportStudent } from './utils/storage';
 import { SEED_DATA, DEFAULT_CLASS_TARGETS } from './data/seedData';
+import { initAuth, googleSignIn, logout } from './utils/googleAuth';
+import { loadUserStateFromCloud, saveUserStateToCloud } from './utils/cloudStorage';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { RekapView } from './components/RekapView';
@@ -44,6 +46,36 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
+
+  // Auth states
+  const [authUser, setAuthUser] = useState<any>(null);
+  const [isGuest, setIsGuest] = useState<boolean>(() => localStorage.getItem('raport_tahassus_guest') === 'true');
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
+  const [authLoading, setAuthLoading] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsub = initAuth(
+      async (user) => {
+        setAuthUser(user);
+        setAuthChecking(false);
+        try {
+          const cloudState = await loadUserStateFromCloud(user.uid);
+          if (cloudState) {
+            setState(cloudState);
+          }
+        } catch (err) {
+          console.error('Failed to load cloud state:', err);
+        }
+      },
+      () => {
+        setAuthUser(null);
+        setAuthChecking(false);
+      }
+    );
+    return () => unsub?.();
+  }, []);
+
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'light';
     const saved = localStorage.getItem('raport-tahassus-theme');
@@ -76,15 +108,59 @@ export default function App() {
 
   const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Auto-save whenever state changes
+  // Auto-save whenever state changes (localStorage + cloud sync if authed)
   useEffect(() => {
     saveAppState(state);
     setSavedIndicator(true);
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => {
+    saveTimerRef.current = setTimeout(async () => {
       setSavedIndicator(false);
+      if (authUser?.uid) {
+        try {
+          await saveUserStateToCloud(authUser.uid, state);
+        } catch (err) {
+          console.error('Cloud auto-save error:', err);
+        }
+      }
     }, 1800);
-  }, [state]);
+  }, [state, authUser]);
+
+  const handleLoginClick = async () => {
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const res = await googleSignIn();
+      if (res) {
+        setAuthUser(res.user);
+        setIsGuest(false);
+        localStorage.removeItem('raport_tahassus_guest');
+        const cloudState = await loadUserStateFromCloud(res.user.uid);
+        if (cloudState) {
+          setState(cloudState);
+        }
+      }
+    } catch (err: any) {
+      setAuthError(err?.message || 'Gagal masuk dengan Google.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleGuestLogin = () => {
+    localStorage.setItem('raport_tahassus_guest', 'true');
+    setIsGuest(true);
+  };
+
+  const handleLogoutClick = async () => {
+    try {
+      await logout();
+    } catch {
+      // ignore
+    }
+    localStorage.removeItem('raport_tahassus_guest');
+    setIsGuest(false);
+    setAuthUser(null);
+  };
 
   // Handle window afterprint to restore single raport view mode
   useEffect(() => {
@@ -353,6 +429,82 @@ export default function App() {
     }, 150);
   };
 
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-stone-900 flex items-center justify-center text-stone-100 font-body">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="text-sm font-semibold tracking-wider">Memuat Sesi Aplikasi Raport Tahassus...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authUser && !isGuest) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-stone-900 via-stone-950 to-emerald-950 flex items-center justify-center p-4 text-stone-100 font-body">
+        <div className="max-w-md w-full bg-stone-900/90 backdrop-blur-xl border border-stone-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
+          <div className="w-20 h-20 bg-emerald-950/80 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto shadow-inner text-emerald-400 font-display font-bold text-xl">
+            MADRASAH
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[11px] uppercase tracking-widest text-emerald-400 font-bold block">
+              {state.school.yayasan}
+            </span>
+            <h1 className="font-display font-extrabold text-xl text-stone-100 uppercase tracking-tight">
+              {state.school.nama}
+            </h1>
+            <p className="text-xs text-stone-400 leading-relaxed">
+              Silakan masuk menggunakan Akun Google Anda atau lanjutkan dalam mode offline untuk mengakses dan mengelola data raport, nilai siswa, jurnal, dan absensi.
+            </p>
+          </div>
+
+          {authError && (
+            <div className="p-3 bg-rose-950/60 border border-rose-800/80 rounded-xl text-xs text-rose-300 font-medium">
+              {authError}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={handleLoginClick}
+              disabled={authLoading}
+              className="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-emerald-900/50 flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50 text-sm"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.4l3.7 2.9C6.5 7.3 9 5 12 5z"/>
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+                <path fill="#FBBC05" d="M5.6 14.7c-.2-.7-.4-1.5-.4-2.7s.2-2 .4-2.7L1.9 6.4C.7 8.8 0 11.3 0 14s.7 5.2 1.9 7.6l3.7-2.9z"/>
+                <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.3-6.4-5.3L1.9 15.9C3.7 19.7 7.5 23 12 23z"/>
+              </svg>
+              <span>{authLoading ? 'Menghubungkan ke Google...' : 'Masuk dengan Akun Google'}</span>
+            </button>
+
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-stone-800" />
+              <span className="flex-shrink mx-3 text-stone-500 text-[10px] uppercase tracking-wider">Atau</span>
+              <div className="flex-grow border-t border-stone-800" />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleGuestLogin}
+              className="w-full py-3 px-6 bg-stone-800 hover:bg-stone-700 active:bg-stone-900 text-stone-200 font-semibold rounded-2xl transition-all border border-stone-700 flex items-center justify-center gap-2 cursor-pointer text-xs"
+            >
+              <span>🚀 Lanjutkan Tanpa Login (Mode Offline)</span>
+            </button>
+          </div>
+
+          <div className="pt-3 border-t border-stone-800 text-[11px] text-stone-500">
+            {state.school.kab} · Sistem Raport Tahassus Al-Qur'an
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col">
       {/* Left Slide Navigation Sidebar (Hidden on Print) */}
@@ -366,6 +518,8 @@ export default function App() {
         onClose={() => setIsSidebarOpen(false)}
         theme={theme}
         onSetTheme={setTheme}
+        authUser={authUser || (isGuest ? { email: 'offline.user@madrasah.local', displayName: 'Guru Pengampu (Mode Offline)' } : null)}
+        onLogout={handleLogoutClick}
       />
 
       {/* Content Shell offset when sidebar is open on desktop */}

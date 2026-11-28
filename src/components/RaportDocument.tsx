@@ -298,14 +298,14 @@ export const RaportDocument: React.FC<RaportDocumentProps> = ({
           <div>{school.tanggal}</div>
           <div>Guru Pengampu</div>
           <div className="h-14" />
-          <div className="font-bold underline">{school.guru}</div>
+          <div className="font-bold border-b border-stone-500 inline-block px-8 pb-0.5">{school.guru}</div>
         </div>
 
         <div className="col-span-2 mt-2">
           <div>Mengetahui,</div>
           <div>Kepala Madrasah</div>
           <div className="h-14" />
-          <div className="font-bold underline">{school.kepala}</div>
+          <div className="font-bold border-b border-stone-500 inline-block px-8 pb-0.5">{school.kepala}</div>
         </div>
       </div>
 

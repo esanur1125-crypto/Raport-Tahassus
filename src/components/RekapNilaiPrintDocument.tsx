@@ -155,14 +155,14 @@ export const RekapNilaiPrintDocument: React.FC<RekapNilaiPrintDocumentProps> = (
           <div>Mengetahui,</div>
           <div>Kepala Madrasah</div>
           <div className="h-16" />
-          <div className="font-bold border-b border-stone-900 inline-block px-8 pb-0.5">{school.kepala}</div>
+          <div className="font-bold border-b border-stone-500 inline-block px-8 pb-0.5">{school.kepala}</div>
         </div>
 
         <div>
           <div>{school.tanggal}</div>
           <div>Guru Pengampu Tahassus</div>
           <div className="h-16" />
-          <div className="font-bold border-b border-stone-900 inline-block px-8 pb-0.5">{school.guru}</div>
+          <div className="font-bold border-b border-stone-500 inline-block px-8 pb-0.5">{school.guru}</div>
         </div>
       </div>
     </article>

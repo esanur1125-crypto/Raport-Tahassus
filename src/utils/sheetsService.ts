@@ -30,8 +30,11 @@ export async function getOrCreateSpreadsheet(accessToken: string): Promise<strin
   });
 
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Gagal membuat Google Spreadsheet: ${err}`);
+    const text = await res.text();
+    if (text.includes('<!DOCTYPE html>') || text.includes('<html') || text.includes('Google Sheets API')) {
+      throw new Error('Google Sheets API belum diaktifkan di Google Cloud Console. Aktifkan Google Sheets API & Google Drive API di Google Cloud Console (APIs & Services -> Library).');
+    }
+    throw new Error(`Gagal membuat Google Spreadsheet: ${text}`);
   }
 
   const data = await res.json();
@@ -131,8 +134,11 @@ export async function exportStateToGoogleSheets(state: AppState, accessToken: st
   });
 
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Gagal menyinkronkan data ke Google Sheets: ${err}`);
+    const text = await res.text();
+    if (text.includes('<!DOCTYPE html>') || text.includes('<html')) {
+      throw new Error('Google Sheets API belum diaktifkan di Google Cloud Console.');
+    }
+    throw new Error(`Gagal menyinkronkan data ke Google Sheets: ${text}`);
   }
 
   return spreadsheetId;
@@ -154,8 +160,11 @@ export async function importStateFromGoogleSheets(accessToken: string): Promise<
   );
 
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Gagal membaca data dari Google Sheets: ${err}`);
+    const text = await res.text();
+    if (text.includes('<!DOCTYPE html>') || text.includes('<html')) {
+      throw new Error('Google Sheets API belum diaktifkan di Google Cloud Console.');
+    }
+    throw new Error(`Gagal membaca data dari Google Sheets: ${text}`);
   }
 
   const data = await res.json();

@@ -57,6 +57,83 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
   const [sheetsMsg, setSheetsMsg] = useState<string | null>(null);
   const [sheetsErr, setSheetsErr] = useState<string | null>(null);
   const [isGoogleAuthed, setIsGoogleAuthed] = useState(false);
+  const [manualSheetId, setManualSheetId] = useState(() => localStorage.getItem('raport_tahassus_spreadsheet_id') || '');
+
+  const handleSaveSheetId = () => {
+    if (manualSheetId.trim()) {
+      localStorage.setItem('raport_tahassus_spreadsheet_id', manualSheetId.trim());
+      setSheetsMsg('ID Google Spreadsheet berhasil disimpan!');
+      setTimeout(() => setSheetsMsg(null), 3000);
+    }
+  };
+
+  const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+  const fileInputFaviconRef = useRef<HTMLInputElement>(null);
+  const fileInputAppIconRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleBeforeInstall = (e: any) => {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', () => {
+      setIsInstalled(true);
+      setInstallPromptEvent(null);
+    });
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (installPromptEvent) {
+      installPromptEvent.prompt();
+      const choice = await installPromptEvent.userChoice;
+      if (choice.outcome === 'accepted') {
+        setIsInstalled(true);
+        setInstallPromptEvent(null);
+      }
+    } else {
+      alert('Untuk mengunduh / memasang aplikasi ini ke perangkat Anda, gunakan menu browser (titik tiga di kanan atas) lalu pilih "Tambahkan ke Layar Utama" (Add to Home Screen) atau "Instal Aplikasi".');
+    }
+  };
+
+  const handleFaviconUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      onUpdateSchool({
+        ...school,
+        favicon: result
+      });
+      let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.type = 'image/x-icon';
+        link.rel = 'shortcut icon';
+        document.getElementsByTagName('head')[0].appendChild(link);
+      }
+      link.href = result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAppIconUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      onUpdateSchool({
+        ...school,
+        appIcon: reader.result as string
+      });
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     const unsub = initAuth(
@@ -405,6 +482,119 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* PENGATURAN APP ICON, FAVICON & DOWNLOAD APLIKASI (PWA) */}
+      <div className="bg-white dark:bg-stone-900 rounded-2xl p-6 border border-stone-200 dark:border-stone-800 shadow-xs">
+        <div className="mb-4">
+          <h2 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 flex items-center gap-2">
+            <Download className="w-4 h-4 text-emerald-800 dark:text-emerald-400" />
+            Unduh Aplikasi & Pengaturan Icon / Favicon
+          </h2>
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            Pasang aplikasi ini di perangkat Anda (PWA) serta unggah ikon khusus aplikasi dan favicon browser.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          {/* App Icon Upload */}
+          <div className="flex items-start gap-4 p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+            <div className="w-16 h-16 rounded-xl bg-white border border-stone-300 dark:border-stone-700 flex items-center justify-center p-2 shrink-0 overflow-hidden shadow-2xs">
+              {school.appIcon ? (
+                <img src={school.appIcon} alt="App Icon" className="max-h-full max-w-full object-contain rounded-lg" />
+              ) : (
+                <span className="text-[10px] text-stone-400 text-center">Ikon App</span>
+              )}
+            </div>
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">Ikon Aplikasi (Home Screen)</span>
+              <input
+                ref={fileInputAppIconRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAppIconUpload}
+                className="hidden"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputAppIconRef.current?.click()}
+                  className="px-3 py-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg cursor-pointer"
+                >
+                  Unggah Ikon
+                </button>
+                {school.appIcon && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSchool({ ...school, appIcon: '' })}
+                    className="px-2 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 rounded-lg cursor-pointer"
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Favicon Upload */}
+          <div className="flex items-start gap-4 p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
+            <div className="w-16 h-16 rounded-xl bg-white border border-stone-300 dark:border-stone-700 flex items-center justify-center p-2 shrink-0 overflow-hidden shadow-2xs">
+              {school.favicon ? (
+                <img src={school.favicon} alt="Favicon" className="max-h-full max-w-full object-contain rounded" />
+              ) : (
+                <span className="text-[10px] text-stone-400 text-center">Favicon</span>
+              )}
+            </div>
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">Favicon (Tab Browser)</span>
+              <input
+                ref={fileInputFaviconRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFaviconUpload}
+                className="hidden"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputFaviconRef.current?.click()}
+                  className="px-3 py-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg cursor-pointer"
+                >
+                  Unggah Favicon
+                </button>
+                {school.favicon && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSchool({ ...school, favicon: '' })}
+                    className="px-2 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 rounded-lg cursor-pointer"
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* PWA Install Button */}
+        <div className="pt-4 border-t border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <div className="text-xs font-bold text-stone-800 dark:text-stone-200">
+              Unduh & Pasang Aplikasi ke Perangkat (PWA)
+            </div>
+            <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              Jalankan aplikasi secara offline seperti aplikasi desktop/mobile asli tanpa perlu koneksi browser.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            <span>{isInstalled ? 'Aplikasi Sudah Terpasang' : 'Unduh / Install Aplikasi'}</span>
+          </button>
         </div>
       </div>
 
@@ -958,6 +1148,31 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
               <span>Buka Google Spreadsheet ↗</span>
             </a>
           )}
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-emerald-100 dark:border-emerald-900/50">
+          <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+            Atau Masukkan ID Google Spreadsheet secara Manual:
+          </label>
+          <div className="flex items-center gap-2 max-w-xl">
+            <input
+              type="text"
+              placeholder="Contoh: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+              value={manualSheetId}
+              onChange={(e) => setManualSheetId(e.target.value)}
+              className="flex-1 py-1.5 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-mono text-stone-900 dark:text-stone-100"
+            />
+            <button
+              type="button"
+              onClick={handleSaveSheetId}
+              className="px-3 py-1.5 bg-emerald-800 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+            >
+              Simpan ID
+            </button>
+          </div>
+          <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
+            Buat spreadsheet kosong baru di Google Drive Anda, lalu salin ID dari URL (bagian antara /d/ dan /edit). Pastikan Google Sheets API telah diaktifkan di Google Cloud Console.
+          </p>
         </div>
       </div>
 
