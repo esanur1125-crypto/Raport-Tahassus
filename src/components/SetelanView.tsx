@@ -1,8 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { SchoolInfo, AppState, ClassTarget } from '../types';
 import { DEFAULT_LOGO_MADRASAH, JILID_OPTIONS, ROMAN_CLASS } from '../data/seedData';
 import { downloadJsonBackup } from '../utils/storage';
 import { getSurahTargetCount } from '../utils/calculations';
+import { googleSignIn, initAuth, getAccessToken } from '../utils/googleAuth';
+import { exportStateToGoogleSheets, importStateFromGoogleSheets } from '../utils/sheetsService';
 import {
   Building2,
   Image as ImageIcon,
@@ -14,7 +16,8 @@ import {
   Trash2,
   Target,
   BookOpen,
-  Sparkles
+  Sparkles,
+  FileSpreadsheet
 } from 'lucide-react';
 
 interface SetelanViewProps {
@@ -49,6 +52,76 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
   const [targetToast, setTargetToast] = useState(false);
 
   const [logoError, setLogoError] = useState<string | null>(null);
+
+  const [sheetsLoading, setSheetsLoading] = useState(false);
+  const [sheetsMsg, setSheetsMsg] = useState<string | null>(null);
+  const [sheetsErr, setSheetsErr] = useState<string | null>(null);
+  const [isGoogleAuthed, setIsGoogleAuthed] = useState(false);
+
+  useEffect(() => {
+    const unsub = initAuth(
+      () => setIsGoogleAuthed(true),
+      () => setIsGoogleAuthed(false)
+    );
+    return () => unsub?.();
+  }, []);
+
+  const handleGoogleAuthLogin = async () => {
+    setSheetsErr(null);
+    setSheetsLoading(true);
+    try {
+      await googleSignIn();
+      setIsGoogleAuthed(true);
+      setSheetsMsg('Berhasil masuk dengan akun Google.');
+      setTimeout(() => setSheetsMsg(null), 3000);
+    } catch (err: any) {
+      setSheetsErr(err?.message || 'Gagal masuk dengan Google.');
+    } finally {
+      setSheetsLoading(false);
+    }
+  };
+
+  const handleSyncToSheets = async () => {
+    setSheetsErr(null);
+    setSheetsMsg(null);
+    setSheetsLoading(true);
+    try {
+      let token = await getAccessToken();
+      if (!token) {
+        const res = await googleSignIn();
+        if (!res) throw new Error('Autentikasi Google diperlukan.');
+        token = res.accessToken;
+      }
+      const spreadsheetId = await exportStateToGoogleSheets(fullState, token);
+      setSheetsMsg(`Berhasil menyinkronkan data ke Google Sheets! ID: ${spreadsheetId}`);
+    } catch (err: any) {
+      setSheetsErr(err?.message || 'Gagal menyinkronkan ke Google Sheets.');
+    } finally {
+      setSheetsLoading(false);
+    }
+  };
+
+  const handlePullFromSheets = async () => {
+    setSheetsErr(null);
+    setSheetsMsg(null);
+    if (!window.confirm('Tarik data dari Google Sheets akan menimpa data lokal saat ini. Lanjutkan?')) return;
+    setSheetsLoading(true);
+    try {
+      let token = await getAccessToken();
+      if (!token) {
+        const res = await googleSignIn();
+        if (!res) throw new Error('Autentikasi Google diperlukan.');
+        token = res.accessToken;
+      }
+      const restored = await importStateFromGoogleSheets(token);
+      onRestoreState(restored);
+      setSheetsMsg('Berhasil menarik data terbaru dari Google Sheets!');
+    } catch (err: any) {
+      setSheetsErr(err?.message || 'Gagal menarik data dari Google Sheets.');
+    } finally {
+      setSheetsLoading(false);
+    }
+  };
 
   const fileInputLRef = useRef<HTMLInputElement>(null);
   const fileInputRRef = useRef<HTMLInputElement>(null);
@@ -809,6 +882,82 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      {/* GOOGLE SHEETS DATABASE SYNC */}
+      <div className="bg-white dark:bg-stone-900 rounded-2xl p-6 border border-emerald-200 dark:border-emerald-800 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+          <div>
+            <h2 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 flex items-center gap-2">
+              <FileSpreadsheet className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+              Database Google Spreadsheet
+            </h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              Hubungkan aplikasi dengan Google Sheets untuk menyimpan, menyinkronkan, dan mencadangkan data raport, siswa, jurnal, dan absensi di cloud.
+            </p>
+          </div>
+          <div>
+            {isGoogleAuthed ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-full text-xs font-semibold">
+                <Check className="w-3.5 h-3.5" /> Terhubung Google
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGoogleAuthLogin}
+                disabled={sheetsLoading}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer shadow-2xs"
+              >
+                <span>Masuk dengan Google</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {sheetsMsg && (
+          <div className="mb-4 p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+            {sheetsMsg}
+          </div>
+        )}
+
+        {sheetsErr && (
+          <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium">
+            {sheetsErr}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleSyncToSheets}
+            disabled={sheetsLoading}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-800 hover:bg-emerald-700 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+          >
+            <Upload className="w-4 h-4" />
+            <span>{sheetsLoading ? 'Memproses...' : 'Sinkronkan Data ke Spreadsheet (Export)'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePullFromSheets}
+            disabled={sheetsLoading}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" />
+            <span>{sheetsLoading ? 'Memproses...' : 'Tarik Data dari Spreadsheet (Import)'}</span>
+          </button>
+
+          {localStorage.getItem('raport_tahassus_spreadsheet_id') && (
+            <a
+              href={`https://docs.google.com/spreadsheets/d/${localStorage.getItem('raport_tahassus_spreadsheet_id')}/edit`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800 rounded-xl transition-colors"
+            >
+              <span>Buka Google Spreadsheet ↗</span>
+            </a>
+          )}
         </div>
       </div>
 
