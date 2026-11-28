@@ -95,9 +95,10 @@ export default function App() {
     }
   }, [theme]);
 
-  // Sync custom favicon
+  // Sync custom favicon & app icon / manifest
   useEffect(() => {
-    if (state.school.favicon) {
+    const iconToUse = state.school.favicon || state.school.appIcon;
+    if (iconToUse) {
       let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
       if (!link) {
         link = document.createElement('link');
@@ -105,9 +106,45 @@ export default function App() {
         link.rel = 'shortcut icon';
         document.getElementsByTagName('head')[0].appendChild(link);
       }
-      link.href = state.school.favicon;
+      link.href = iconToUse;
+
+      let appleLink: HTMLLinkElement | null = document.querySelector("link[rel='apple-touch-icon']");
+      if (!appleLink) {
+        appleLink = document.createElement('link');
+        appleLink.rel = 'apple-touch-icon';
+        document.getElementsByTagName('head')[0].appendChild(appleLink);
+      }
+      appleLink.href = iconToUse;
+
+      const manifestData = {
+        name: state.school.nama || "Aplikasi Raport & Jurnal Tahassus Al-Qur'an",
+        short_name: "Raport Tahassus",
+        description: "Aplikasi Pengelolaan Nilai Raport, Jurnal Mutaba'ah, dan Absensi Tahassus Al-Qur'an",
+        start_url: "/",
+        display: "standalone",
+        background_color: "#09090b",
+        theme_color: "#065f46",
+        icons: [
+          {
+            src: iconToUse,
+            sizes: "192x192 512x512",
+            type: "image/png",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const stringManifest = JSON.stringify(manifestData);
+      const blob = new Blob([stringManifest], { type: 'application/json' });
+      const manifestURL = URL.createObjectURL(blob);
+      let manifestTag = document.querySelector('link[rel="manifest"]');
+      if (!manifestTag) {
+        manifestTag = document.createElement('link');
+        manifestTag.setAttribute('rel', 'manifest');
+        document.head.appendChild(manifestTag);
+      }
+      manifestTag.setAttribute('href', manifestURL);
     }
-  }, [state.school.favicon]);
+  }, [state.school.favicon, state.school.appIcon, state.school.nama]);
 
   // Print states
   const [printType, setPrintType] = useState<PrintType>('raport-single');
