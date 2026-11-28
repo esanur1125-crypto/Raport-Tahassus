@@ -67,6 +67,14 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
     }
   };
 
+  const [saveSettingsMsg, setSaveSettingsMsg] = useState(false);
+
+  const handleSaveAllSettings = () => {
+    onUpdateSchool({ ...school });
+    setSaveSettingsMsg(true);
+    setTimeout(() => setSaveSettingsMsg(false), 3500);
+  };
+
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const fileInputFaviconRef = useRef<HTMLInputElement>(null);
@@ -347,6 +355,27 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* GLOBAL SAVE SETTINGS BAR */}
+      <div className="bg-emerald-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
+        <div>
+          <div className="font-display font-bold text-sm">Pengaturan Madrasah, Ikon & Favicon</div>
+          <div className="text-xs text-emerald-200">Klik tombol Simpan untuk menerapkan perubahan identitas madrasah, ikon aplikasi, dan favicon ke seluruh halaman.</div>
+        </div>
+        <div className="flex items-center gap-3">
+          {saveSettingsMsg && (
+            <span className="text-xs font-bold text-emerald-300 bg-emerald-950 px-3 py-1.5 rounded-xl border border-emerald-700 animate-bounce">
+              ✓ Berhasil Disimpan!
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleSaveAllSettings}
+            className="px-5 py-2.5 bg-white text-emerald-950 hover:bg-emerald-50 rounded-xl text-xs font-bold shadow transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Simpan Perubahan
+          </button>
+        </div>
+      </div>
       {/* KOP RAPORT & DUAL LOGO */}
       <div className="bg-white dark:bg-stone-900 rounded-2xl p-6 border border-stone-200 dark:border-stone-800 shadow-xs">
         <div className="mb-4">

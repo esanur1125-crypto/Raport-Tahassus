@@ -95,6 +95,20 @@ export default function App() {
     }
   }, [theme]);
 
+  // Sync custom favicon
+  useEffect(() => {
+    if (state.school.favicon) {
+      let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.type = 'image/x-icon';
+        link.rel = 'shortcut icon';
+        document.getElementsByTagName('head')[0].appendChild(link);
+      }
+      link.href = state.school.favicon;
+    }
+  }, [state.school.favicon]);
+
   // Print states
   const [printType, setPrintType] = useState<PrintType>('raport-single');
   const [jurnalPrintConfig, setJurnalPrintConfig] = useState<JurnalPrintConfig>({
