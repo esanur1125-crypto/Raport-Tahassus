@@ -163,7 +163,7 @@ export const RaportDocument: React.FC<RaportDocumentProps> = ({
               </td>
               <td className="py-1 px-3 border-r border-stone-900 font-semibold">{student.hafalan || '–'}</td>
               <td className="py-1 px-2 text-center font-bold text-xs">
-                {achievement.hafalanAchieved ? 'Tuntas' : 'Proses'}
+                {!student.hafalan || student.hafalan.trim() === '-' ? '–' : (achievement.hafalanAchieved ? 'Tuntas' : 'Proses')}
               </td>
             </tr>
             <tr>
@@ -174,7 +174,7 @@ export const RaportDocument: React.FC<RaportDocumentProps> = ({
               </td>
               <td className="py-1 px-3 border-r border-stone-900 font-semibold">{student.jilid || '–'}</td>
               <td className="py-1 px-2 text-center font-bold text-xs">
-                {achievement.jilidAchieved ? 'Tuntas' : 'Proses'}
+                {!student.jilid || student.jilid.trim() === '-' ? '–' : (achievement.jilidAchieved ? 'Tuntas' : 'Proses')}
               </td>
             </tr>
           </tbody>
