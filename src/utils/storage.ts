@@ -1,5 +1,5 @@
 import { AppState, Student } from '../types';
-import { SEED_DATA } from '../data/seedData';
+import { SEED_DATA, DEFAULT_LOGO_MADRASAH } from '../data/seedData';
 import { calculateStudent, formatScore } from './calculations';
 
 const STORAGE_KEY = 'raport-tahassus-mi-syuriyah-v3';
@@ -71,7 +71,11 @@ export function loadAppState(): AppState {
       }
     }
   } catch (err) {
-    console.error('Failed to load saved state:', err);
+    console.error('Failed to load saved state, resetting to seed:', err);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('raport-tahassus-mi-syuriyah-v2');
+    } catch {}
   }
 
   // Clone seed data
@@ -80,9 +84,31 @@ export function loadAppState(): AppState {
 
 export function saveAppState(state: AppState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const json = JSON.stringify(state);
+    if (json.length > 4000000) {
+      const slimState = JSON.parse(json) as AppState;
+      if (slimState.school.logoL && slimState.school.logoL.length > 50000) {
+        slimState.school.logoL = DEFAULT_LOGO_MADRASAH;
+      }
+      if (slimState.school.appIcon && slimState.school.appIcon.length > 50000) {
+        slimState.school.appIcon = '';
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
+    } else {
+      localStorage.setItem(STORAGE_KEY, json);
+    }
   } catch (err) {
-    console.error('Failed to save state to localStorage:', err);
+    console.error('Failed to save state to localStorage (quota exceeded):', err);
+    try {
+      const slimState = JSON.parse(JSON.stringify(state)) as AppState;
+      slimState.school.logoL = '';
+      slimState.school.logoR = '';
+      slimState.school.appIcon = '';
+      slimState.school.favicon = '';
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
+    } catch (e) {
+      console.error('Emergency storage fallback failed:', e);
+    }
   }
 }
 

@@ -130,13 +130,15 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/png', 0.9));
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
           } else {
             resolve(e.target?.result as string || '');
           }
         };
+        img.onerror = () => resolve('');
         img.src = e.target?.result as string;
       };
+      reader.onerror = () => resolve('');
       reader.readAsDataURL(file);
     });
   };
