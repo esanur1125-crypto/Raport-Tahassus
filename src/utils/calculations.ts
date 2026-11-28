@@ -216,14 +216,14 @@ export function checkTargetAchievement(
     return 0;
   };
 
-  const isJilidValid = Boolean(student.jilid && student.jilid.trim() !== '' && student.jilid.trim() !== '-');
+  const isJilidValid = Boolean(student.jilid && student.jilid.trim() !== '' && student.jilid.trim() !== '-' && student.jilid.trim() !== '–');
   const studentJilidIdx = isJilidValid ? getJilidRank(student.jilid) : 0;
   const targetJilidIdx = getJilidRank(target.targetJilid);
   const jilidAchieved = isJilidValid && (targetJilidIdx <= 0 || (studentJilidIdx >= targetJilidIdx && studentJilidIdx > 0));
 
   // Hafalan check
   let hafalanAchieved = false;
-  const isHafalanValid = Boolean(student.hafalan && student.hafalan.trim() !== '' && student.hafalan.trim() !== '-');
+  const isHafalanValid = Boolean(student.hafalan && student.hafalan.trim() !== '' && student.hafalan.trim() !== '-' && student.hafalan.trim() !== '–');
   const assessedCount = Object.keys(student.s || {}).length;
   if (isHafalanValid && assessedCount >= target.targetSurahCount) {
     hafalanAchieved = true;

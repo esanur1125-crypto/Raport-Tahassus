@@ -495,8 +495,12 @@ export default function App() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-stone-900 via-stone-950 to-emerald-950 flex items-center justify-center p-4 text-stone-100 font-body">
         <div className="max-w-md w-full bg-stone-900/90 backdrop-blur-xl border border-stone-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
-          <div className="w-20 h-20 bg-emerald-950/80 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto shadow-inner text-emerald-400 font-display font-bold text-xl">
-            MADRASAH
+          <div className="w-20 h-20 bg-emerald-950/80 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto shadow-inner overflow-hidden">
+            {state.school.appIcon || state.school.logoL ? (
+              <img src={state.school.appIcon || state.school.logoL} alt="Logo" className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-emerald-400 font-display font-bold text-xl">MADRASAH</span>
+            )}
           </div>
 
           <div className="space-y-2">
