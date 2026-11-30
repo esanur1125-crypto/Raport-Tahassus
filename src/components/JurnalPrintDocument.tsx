@@ -45,22 +45,22 @@ export const JurnalPrintDocument: React.FC<JurnalPrintDocumentProps> = ({
       : "JURNAL MUTABA'AH HARIAN HAFALAN & FASHOATI";
 
   return (
-    <article className="print-page w-[210mm] min-h-[297mm] mx-auto bg-white text-stone-900 p-8 sm:p-12 border border-stone-300 shadow-md font-doc text-xs leading-normal box-border">
+    <article className="print-page w-[210mm] mx-auto bg-white text-stone-900 p-8 sm:p-12 font-doc text-xs leading-normal box-border">
       {/* KOP SURAT RESMI */}
-      <div className="grid grid-cols-[70px_1fr_70px] items-center gap-3 text-center border-b-[3px] border-double border-stone-900 pb-3 mb-4">
+      <div className="grid grid-cols-[70px_1fr_70px] items-center gap-3 text-center border-b border-stone-400 pb-3 mb-4">
         <div className="flex items-center justify-center h-16 w-16">
           {school.logoL && (
             <img src={school.logoL} alt="Logo Madrasah" className="max-h-16 max-w-16 object-contain" />
           )}
         </div>
         <div>
-          <div className="text-[11px] uppercase font-bold tracking-wider text-stone-800">
+          <div className="text-[11px] uppercase font-bold tracking-wider text-stone-600">
             {school.yayasan}
           </div>
           <h2 className="text-xl font-bold tracking-tight text-stone-900 uppercase my-0.5">
             {school.nama}
           </h2>
-          <div className="text-[10px] text-stone-700 leading-tight">
+          <div className="text-[10px] text-stone-600 leading-tight">
             NSM: {school.nsm} · NPSN: {school.npsn}
             <br />
             {addressLine}, Kec. {school.kec}, Kab. {school.kab} – {school.prov}
@@ -74,32 +74,32 @@ export const JurnalPrintDocument: React.FC<JurnalPrintDocumentProps> = ({
       </div>
 
       {/* JUDUL DOKUMEN */}
-      <div className="text-center font-bold text-sm tracking-wider uppercase my-2 underline underline-offset-4">
+      <div className="text-center font-bold text-sm tracking-wider uppercase my-2.5 text-stone-900">
         {docTitle}
       </div>
 
       {/* SUB-HEADER INFO */}
-      <div className="grid grid-cols-2 gap-x-6 text-[11px] mb-3 pb-2 border-b border-stone-200">
+      <div className="grid grid-cols-2 gap-x-6 text-[11px] text-stone-700 mb-3 pb-2 border-b border-stone-200">
         <div>
-          <span>Kelas: <b>{ROMAN_CLASS[className] || className}</b></span>
-          <span className="mx-2">·</span>
-          <span>Semester: <b>{school.semester}</b></span>
-          <span className="mx-2">·</span>
-          <span>Tahun: <b>{school.tahun}</b></span>
+          <span>Kelas: <b className="text-stone-900">{ROMAN_CLASS[className] || className}</b></span>
+          <span className="mx-2 text-stone-300">·</span>
+          <span>Semester: <b className="text-stone-900">{school.semester}</b></span>
+          <span className="mx-2 text-stone-300">·</span>
+          <span>Tahun: <b className="text-stone-900">{school.tahun}</b></span>
         </div>
         <div className="text-right">
-          <span>Periode: <b>{periodLabel || filterDate || 'Semua Periode'}</b></span>
+          <span>Periode: <b className="text-stone-900">{periodLabel || filterDate || 'Semua Periode'}</b></span>
           {selectedStudentName && (
             <>
-              <span className="mx-2">·</span>
-              <span>Siswa: <b>{selectedStudentName}</b></span>
+              <span className="mx-2 text-stone-300">·</span>
+              <span>Siswa: <b className="text-stone-900">{selectedStudentName}</b></span>
             </>
           )}
         </div>
       </div>
 
       {/* STATISTICAL SUMMARY BANNER */}
-      <div className="border border-stone-900 p-2.5 mb-3 text-[10.5px] grid grid-cols-6 text-center gap-2 bg-stone-50/60">
+      <div className="border border-stone-300 rounded p-2.5 mb-3 text-[10.5px] grid grid-cols-6 text-center gap-2 bg-stone-50/70">
         <div>
           <span className="block text-stone-600">Total Setoran</span>
           <b className="text-xs text-stone-900">{entries.length}</b>
@@ -127,42 +127,42 @@ export const JurnalPrintDocument: React.FC<JurnalPrintDocumentProps> = ({
       </div>
 
       {/* TABEL JURNAL MUTABA'AH */}
-      <table className="w-full border border-stone-900 border-collapse text-[10px] mb-4">
+      <table className="w-full border border-stone-300 border-collapse text-[10px] mb-4">
         <thead>
-          <tr className="bg-stone-100 border-b border-stone-900 font-bold">
-            <th className="py-1.5 px-1 text-center border-r border-stone-900 w-7">No</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-20">Tanggal</th>
-            <th className="py-1.5 px-2 text-left border-r border-stone-900 min-w-[130px]">Nama Siswa</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-16">Jenis</th>
-            <th className="py-1.5 px-2 text-left border-r border-stone-900 min-w-[110px]">Materi (Surat/Jilid)</th>
-            <th className="py-1.5 px-2 text-left border-r border-stone-900 w-24">Ayat / Hal</th>
-            <th className="py-1.5 px-1 text-center border-r border-stone-900 w-10">Nilai</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-18">Status</th>
-            <th className="py-1.5 px-2 text-left border-r border-stone-900 min-w-[120px]">Catatan Evaluasi</th>
+          <tr className="bg-stone-100 border-b border-stone-400 font-bold text-stone-800">
+            <th className="py-1.5 px-1 text-center border-r border-stone-300 w-7">No</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-20">Tanggal</th>
+            <th className="py-1.5 px-2 text-left border-r border-stone-300 min-w-[130px]">Nama Siswa</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-16">Jenis</th>
+            <th className="py-1.5 px-2 text-left border-r border-stone-300 min-w-[110px]">Materi (Surat/Jilid)</th>
+            <th className="py-1.5 px-2 text-left border-r border-stone-300 w-24">Ayat / Hal</th>
+            <th className="py-1.5 px-1 text-center border-r border-stone-300 w-10">Nilai</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-18">Status</th>
+            <th className="py-1.5 px-2 text-left border-r border-stone-300 min-w-[120px]">Catatan Evaluasi</th>
             <th className="py-1.5 px-1 text-center w-12">Paraf</th>
           </tr>
         </thead>
         <tbody>
           {entries.length > 0 ? (
             entries.map((item, idx) => (
-              <tr key={item.id} className="border-b border-stone-800">
-                <td className="py-1 px-1 text-center border-r border-stone-800 font-mono">{idx + 1}</td>
-                <td className="py-1 px-2 text-center border-r border-stone-800 tabular-nums">{item.tanggal}</td>
-                <td className="py-1 px-2 text-left border-r border-stone-800 font-semibold">{item.studentNama}</td>
-                <td className="py-1 px-2 text-center border-r border-stone-800 capitalize font-medium">
+              <tr key={item.id} className="border-b border-stone-200">
+                <td className="py-1 px-1 text-center border-r border-stone-200 font-mono text-stone-600">{idx + 1}</td>
+                <td className="py-1 px-2 text-center border-r border-stone-200 tabular-nums">{item.tanggal}</td>
+                <td className="py-1 px-2 text-left border-r border-stone-200 font-semibold">{item.studentNama}</td>
+                <td className="py-1 px-2 text-center border-r border-stone-200 capitalize font-medium">
                   {item.tipe === 'ziyadah'
                     ? 'Ziyadah'
                     : item.tipe === 'murojaah'
                     ? "Muroja'ah"
                     : 'Fashohati'}
                 </td>
-                <td className="py-1 px-2 text-left border-r border-stone-800">{item.surahOrJilid}</td>
-                <td className="py-1 px-2 text-left border-r border-stone-800">{item.ayatOrHalaman}</td>
-                <td className="py-1 px-1 text-center border-r border-stone-800 font-bold tabular-nums">
+                <td className="py-1 px-2 text-left border-r border-stone-200">{item.surahOrJilid}</td>
+                <td className="py-1 px-2 text-left border-r border-stone-200">{item.ayatOrHalaman}</td>
+                <td className="py-1 px-1 text-center border-r border-stone-200 font-bold tabular-nums">
                   {item.nilai !== null ? item.nilai : '–'}
                 </td>
-                <td className="py-1 px-2 text-center border-r border-stone-800 font-medium">{item.status}</td>
-                <td className="py-1 px-2 text-left border-r border-stone-800 italic text-[9.5px]">
+                <td className="py-1 px-2 text-center border-r border-stone-200 font-medium">{item.status}</td>
+                <td className="py-1 px-2 text-left border-r border-stone-200 italic text-[9.5px]">
                   {item.catatan || '–'}
                 </td>
                 <td className="py-1 px-1 text-center text-stone-500 font-mono">✓</td>
@@ -179,19 +179,19 @@ export const JurnalPrintDocument: React.FC<JurnalPrintDocumentProps> = ({
       </table>
 
       {/* PENGESAHAN TANDA TANGAN */}
-      <div className="grid grid-cols-2 gap-4 mt-8 text-center text-xs">
+      <div className="grid grid-cols-2 gap-4 mt-6 text-center text-xs break-inside-avoid page-break-inside-avoid">
         <div>
-          <div>Mengetahui,</div>
-          <div>Kepala Madrasah</div>
-          <div className="h-16" />
-          <div className="font-bold underline">{school.kepala}</div>
+          <div className="text-stone-600">Mengetahui,</div>
+          <div className="text-stone-700">Kepala Madrasah</div>
+          <div className="h-14" />
+          <div className="font-bold text-stone-900">{school.kepala}</div>
         </div>
 
         <div>
-          <div>{school.tanggal}</div>
-          <div>Guru Pengampu Tahassus</div>
-          <div className="h-16" />
-          <div className="font-bold underline">{school.guru}</div>
+          <div className="text-stone-600">{school.tanggal}</div>
+          <div className="text-stone-700">Guru Pengampu Tahassus</div>
+          <div className="h-14" />
+          <div className="font-bold text-stone-900">{school.guru}</div>
         </div>
       </div>
     </article>

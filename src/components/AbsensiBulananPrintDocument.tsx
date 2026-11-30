@@ -75,22 +75,22 @@ export const AbsensiBulananPrintDocument: React.FC<AbsensiBulananPrintDocumentPr
   const avgClassPct = totalSessions > 0 ? Math.round((totalHAll / totalPossible) * 100) : 100;
 
   return (
-    <article className="print-page w-[210mm] min-h-[297mm] mx-auto bg-white text-stone-900 p-8 sm:p-12 border border-stone-300 shadow-md font-doc text-xs leading-normal box-border">
+    <article className="print-page w-[210mm] mx-auto bg-white text-stone-900 p-8 sm:p-12 font-doc text-xs leading-normal box-border">
       {/* KOP SURAT */}
-      <div className="grid grid-cols-[70px_1fr_70px] items-center gap-3 text-center border-b-[3px] border-double border-stone-900 pb-3 mb-4">
+      <div className="grid grid-cols-[70px_1fr_70px] items-center gap-3 text-center border-b border-stone-400 pb-3 mb-4">
         <div className="flex items-center justify-center h-16 w-16">
           {school.logoL && (
             <img src={school.logoL} alt="Logo Madrasah" className="max-h-16 max-w-16 object-contain" />
           )}
         </div>
         <div>
-          <div className="text-[11px] uppercase font-bold tracking-wider text-stone-800">
+          <div className="text-[11px] uppercase font-bold tracking-wider text-stone-600">
             {school.yayasan}
           </div>
           <h2 className="text-xl font-bold tracking-tight text-stone-900 uppercase my-0.5">
             {school.nama}
           </h2>
-          <div className="text-[10px] text-stone-700 leading-tight">
+          <div className="text-[10px] text-stone-600 leading-tight">
             NSM: {school.nsm} · NPSN: {school.npsn}
             <br />
             {addressLine}, Kec. {school.kec}, Kab. {school.kab} – {school.prov}
@@ -104,70 +104,70 @@ export const AbsensiBulananPrintDocument: React.FC<AbsensiBulananPrintDocumentPr
       </div>
 
       {/* JUDUL */}
-      <div className="text-center font-bold text-sm tracking-wider uppercase my-2 underline underline-offset-4">
+      <div className="text-center font-bold text-sm tracking-wider uppercase my-2.5 text-stone-900">
         REKAPITULASI PRESENSI BULANAN TAHASSUS
       </div>
 
       {/* SUB-HEADER INFO */}
-      <div className="grid grid-cols-2 gap-x-6 text-[11px] mb-3 pb-2 border-b border-stone-200">
+      <div className="grid grid-cols-2 gap-x-6 text-[11px] text-stone-700 mb-3 pb-2 border-b border-stone-200">
         <div>
-          <span>Kelas: <b>{ROMAN_CLASS[className] || className}</b></span>
-          <span className="mx-2">·</span>
-          <span>Semester: <b>{school.semester}</b></span>
-          <span className="mx-2">·</span>
-          <span>Tahun: <b>{school.tahun}</b></span>
+          <span>Kelas: <b className="text-stone-900">{ROMAN_CLASS[className] || className}</b></span>
+          <span className="mx-2 text-stone-300">·</span>
+          <span>Semester: <b className="text-stone-900">{school.semester}</b></span>
+          <span className="mx-2 text-stone-300">·</span>
+          <span>Tahun: <b className="text-stone-900">{school.tahun}</b></span>
         </div>
         <div className="text-right">
-          <span>Bulan: <b>{formatIndoMonth(monthStr)}</b></span>
-          <span className="mx-2">·</span>
-          <span>Total Sesi: <b>{totalSessions} Pertemuan</b></span>
+          <span>Bulan: <b className="text-stone-900">{formatIndoMonth(monthStr)}</b></span>
+          <span className="mx-2 text-stone-300">·</span>
+          <span>Total Sesi: <b className="text-stone-900">{totalSessions} Pertemuan</b></span>
         </div>
       </div>
 
       {/* TABEL REKAP BULANAN */}
-      <table className="w-full border border-stone-900 border-collapse text-[10.5px] mb-4">
+      <table className="w-full border border-stone-300 border-collapse text-[10.5px] mb-4">
         <thead>
-          <tr className="bg-stone-100 border-b border-stone-900 font-bold">
-            <th className="py-1.5 px-1 text-center border-r border-stone-900 w-8">No</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-24">NISN</th>
-            <th className="py-1.5 px-3 text-left border-r border-stone-900 min-w-[150px]">Nama Lengkap Siswa</th>
-            <th className="py-1.5 px-1 text-center border-r border-stone-900 w-8">L/P</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-14 bg-emerald-50 text-emerald-950">Hadir</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-12 bg-sky-50 text-sky-950">Izin</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-12 bg-amber-50 text-amber-950">Sakit</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-12 bg-rose-50 text-rose-950">Alpa</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-14">Sesi</th>
-            <th className="py-1.5 px-2 text-center border-r border-stone-900 w-16">% Hadir</th>
-            <th className="py-1.5 px-3 text-left border-r border-stone-900">Keterangan Disiplin</th>
+          <tr className="bg-stone-100 border-b border-stone-400 font-bold text-stone-800">
+            <th className="py-1.5 px-1 text-center border-r border-stone-300 w-8">No</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-24">NISN</th>
+            <th className="py-1.5 px-3 text-left border-r border-stone-300 min-w-[150px]">Nama Lengkap Siswa</th>
+            <th className="py-1.5 px-1 text-center border-r border-stone-300 w-8">L/P</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-14 bg-emerald-50 text-emerald-950">Hadir</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-12 bg-sky-50 text-sky-950">Izin</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-12 bg-amber-50 text-amber-950">Sakit</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-12 bg-rose-50 text-rose-950">Alpa</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-14">Sesi</th>
+            <th className="py-1.5 px-2 text-center border-r border-stone-300 w-16">% Hadir</th>
+            <th className="py-1.5 px-3 text-left border-r border-stone-300">Keterangan Disiplin</th>
             <th className="py-1.5 px-2 text-center w-16">Paraf</th>
           </tr>
         </thead>
         <tbody>
           {studentStats.map((item, idx) => (
-            <tr key={item.student.id} className="border-b border-stone-800">
-              <td className="py-1.5 px-1 text-center border-r border-stone-800 font-mono">{idx + 1}</td>
-              <td className="py-1.5 px-2 text-center border-r border-stone-800 font-mono text-[10px]">{item.student.nisn || '-'}</td>
-              <td className="py-1.5 px-3 text-left border-r border-stone-800 font-semibold">{item.student.nama}</td>
-              <td className="py-1.5 px-1 text-center border-r border-stone-800">{item.student.jk}</td>
-              <td className="py-1.5 px-2 text-center border-r border-stone-800 font-bold tabular-nums text-emerald-900">
+            <tr key={item.student.id} className="border-b border-stone-200">
+              <td className="py-1.5 px-1 text-center border-r border-stone-200 font-mono text-stone-600">{idx + 1}</td>
+              <td className="py-1.5 px-2 text-center border-r border-stone-200 font-mono text-[10px]">{item.student.nisn || '-'}</td>
+              <td className="py-1.5 px-3 text-left border-r border-stone-200 font-semibold">{item.student.nama}</td>
+              <td className="py-1.5 px-1 text-center border-r border-stone-200">{item.student.jk}</td>
+              <td className="py-1.5 px-2 text-center border-r border-stone-200 font-bold tabular-nums text-emerald-900">
                 {item.h}
               </td>
-              <td className="py-1.5 px-2 text-center border-r border-stone-800 tabular-nums">
+              <td className="py-1.5 px-2 text-center border-r border-stone-200 tabular-nums">
                 {item.i || '–'}
               </td>
-              <td className="py-1.5 px-2 text-center border-r border-stone-800 tabular-nums">
+              <td className="py-1.5 px-2 text-center border-r border-stone-200 tabular-nums">
                 {item.sakit || '–'}
               </td>
-              <td className="py-1.5 px-2 text-center border-r border-stone-800 tabular-nums">
+              <td className="py-1.5 px-2 text-center border-r border-stone-200 tabular-nums">
                 {item.a || '–'}
               </td>
-              <td className="py-1.5 px-2 text-center border-r border-stone-800 tabular-nums font-mono">
+              <td className="py-1.5 px-2 text-center border-r border-stone-200 tabular-nums font-mono">
                 {totalSessions}
               </td>
-              <td className="py-1.5 px-2 text-center border-r border-stone-800 font-bold tabular-nums">
+              <td className="py-1.5 px-2 text-center border-r border-stone-200 font-bold tabular-nums">
                 {totalSessions > 0 ? `${item.pct}%` : '–'}
               </td>
-              <td className="py-1.5 px-3 text-left border-r border-stone-800 font-medium text-[10px]">
+              <td className="py-1.5 px-3 text-left border-r border-stone-200 font-medium text-[10px]">
                 {item.keterangan}
               </td>
               <td className="py-1.5 px-2 text-center text-stone-400 font-mono text-[9px]">
@@ -177,26 +177,26 @@ export const AbsensiBulananPrintDocument: React.FC<AbsensiBulananPrintDocumentPr
           ))}
 
           {/* Bottom Total Row */}
-          <tr className="bg-stone-100 font-bold border-t-2 border-stone-900 text-[10px]">
-            <td colSpan={4} className="py-2 px-3 text-right border-r border-stone-900 uppercase">
+          <tr className="bg-stone-100 font-bold border-t border-stone-400 text-[10px]">
+            <td colSpan={4} className="py-2 px-3 text-right border-r border-stone-300 uppercase">
               Total Akumulasi Kelas:
             </td>
-            <td className="py-2 px-2 text-center border-r border-stone-900 tabular-nums text-emerald-950">
+            <td className="py-2 px-2 text-center border-r border-stone-300 tabular-nums text-emerald-950">
               {totalHAll}
             </td>
-            <td className="py-2 px-2 text-center border-r border-stone-900 tabular-nums text-sky-950">
+            <td className="py-2 px-2 text-center border-r border-stone-300 tabular-nums text-sky-950">
               {totalIAll}
             </td>
-            <td className="py-2 px-2 text-center border-r border-stone-900 tabular-nums text-amber-950">
+            <td className="py-2 px-2 text-center border-r border-stone-300 tabular-nums text-amber-950">
               {totalSAll}
             </td>
-            <td className="py-2 px-2 text-center border-r border-stone-900 tabular-nums text-rose-950">
+            <td className="py-2 px-2 text-center border-r border-stone-300 tabular-nums text-rose-950">
               {totalAAll}
             </td>
-            <td className="py-2 px-2 text-center border-r border-stone-900 font-mono">
+            <td className="py-2 px-2 text-center border-r border-stone-300 font-mono">
               {totalPossible}
             </td>
-            <td className="py-2 px-2 text-center border-r border-stone-900 text-emerald-950">
+            <td className="py-2 px-2 text-center border-r border-stone-300 text-emerald-950">
               {avgClassPct}%
             </td>
             <td colSpan={2} className="py-2 px-3 text-left italic text-stone-600 font-normal">
@@ -207,7 +207,7 @@ export const AbsensiBulananPrintDocument: React.FC<AbsensiBulananPrintDocumentPr
       </table>
 
       {/* STATISTICAL RECAP CARDS */}
-      <div className="border border-stone-900 p-3 mb-4 text-[11px] grid grid-cols-4 text-center gap-2 bg-stone-50/60">
+      <div className="border border-stone-300 rounded p-3 mb-4 text-[11px] grid grid-cols-4 text-center gap-2 bg-stone-50/70">
         <div>
           <span className="block text-stone-600">Total Siswa</span>
           <b className="text-sm text-stone-900">{students.length} Siswa</b>
@@ -227,19 +227,19 @@ export const AbsensiBulananPrintDocument: React.FC<AbsensiBulananPrintDocumentPr
       </div>
 
       {/* PENGESAHAN TANDA TANGAN */}
-      <div className="grid grid-cols-2 gap-4 mt-8 text-center text-xs">
+      <div className="grid grid-cols-2 gap-4 mt-6 text-center text-xs break-inside-avoid page-break-inside-avoid">
         <div>
-          <div>Mengetahui,</div>
-          <div>Kepala Madrasah</div>
-          <div className="h-16" />
-          <div className="font-bold underline">{school.kepala}</div>
+          <div className="text-stone-600">Mengetahui,</div>
+          <div className="text-stone-700">Kepala Madrasah</div>
+          <div className="h-14" />
+          <div className="font-bold text-stone-900">{school.kepala}</div>
         </div>
 
         <div>
-          <div>{school.tanggal}</div>
-          <div>Guru Pengampu Tahassus</div>
-          <div className="h-16" />
-          <div className="font-bold underline">{school.guru}</div>
+          <div className="text-stone-600">{school.tanggal}</div>
+          <div className="text-stone-700">Guru Pengampu Tahassus</div>
+          <div className="h-14" />
+          <div className="font-bold text-stone-900">{school.guru}</div>
         </div>
       </div>
     </article>

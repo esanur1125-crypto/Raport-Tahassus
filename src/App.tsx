@@ -561,7 +561,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col">
+    <div className="print-shell min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col print:bg-white print:text-stone-900 print:min-h-0 print:block">
       {/* Left Slide Navigation Sidebar (Hidden on Print) */}
       <Sidebar
         school={state.school}
@@ -579,9 +579,9 @@ export default function App() {
 
       {/* Content Shell offset when sidebar is open on desktop */}
       <div
-        className={`min-h-screen flex flex-col flex-1 ${
+        className={`print-shell-inner min-h-screen flex flex-col flex-1 ${
           isSidebarOpen ? 'lg:pl-[264px]' : ''
-        } print:pl-0`}
+        } print:pl-0 print:bg-white print:min-h-0 print:block`}
       >
         {/* App Header (Hidden on Print) */}
         <Header

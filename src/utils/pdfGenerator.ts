@@ -138,11 +138,11 @@ function drawPage(
   };
 
   const LN = (x1: number, y1: number, x2: number, y2: number, w: number) => {
-    o += `${w} w 0.1 G ${px(x1)} ${py(y1)} m ${px(x2)} ${py(y2)} l S\n`;
+    o += `${w} w 0.65 G ${px(x1)} ${py(y1)} m ${px(x2)} ${py(y2)} l S\n`;
   };
 
   const RC = (x: number, y: number, w: number, h: number, fill?: boolean) => {
-    o += `0.57 w 0.1 G ${fill ? '0.93 g ' : ''}${px(x)} ${py(y + h)} ${d(w)} ${d(h)} re ${fill ? 'B' : 'S'}\n`;
+    o += `0.45 w 0.72 G ${fill ? '0.95 g ' : ''}${px(x)} ${py(y + h)} ${d(w)} ${d(h)} re ${fill ? 'B' : 'S'}\n`;
   };
 
   const IMG = (k: string, x: number, y: number, box: number) => {
@@ -203,8 +203,7 @@ function drawPage(
   T(`Kecamatan ${sc.kec}, Kabupaten ${sc.kab} – ${sc.prov}`, 105, y + 20.5, { s: 8.5, g: 0.3, a: 'center' });
 
   y += 25;
-  LN(X0, y, X0 + W, y, 1.8);
-  LN(X0, y + 1.3, X0 + W, y + 1.3, 0.6);
+  LN(X0, y, X0 + W, y, 0.7);
 
   y += 9;
   T('CAPAIAN BELAJAR', 105, y, { b: 1, s: 12, a: 'center' });
@@ -236,8 +235,8 @@ function drawPage(
     [{ w: 10, a: 'center' }, { w: 56 }, { w: 46 }, { w: 42 }, { w: 20, a: 'center' }],
     ['No', 'Materi Tahassus', 'Target Kelas', 'Capaian Siswa', 'Status'],
     [
-      ['1', 'Hafalan Surat', targetHafalan, st.hafalan || '–', ach.hafalanAchieved ? 'Tuntas' : 'Proses'],
-      ['2', 'Fashohati/Qiroati', targetJilid, st.jilid || '–', ach.jilidAchieved ? 'Tuntas' : 'Proses']
+      ['1', 'Hafalan Surat', targetHafalan, st.hafalan || '–', !st.hafalan || st.hafalan.trim() === '-' || st.hafalan.trim() === '–' ? '–' : (ach.hafalanAchieved ? 'Tuntas' : 'Proses')],
+      ['2', 'Fashohati/Qiroati', targetJilid, st.jilid || '–', !st.jilid || st.jilid.trim() === '-' || st.jilid.trim() === '–' ? '–' : (ach.jilidAchieved ? 'Tuntas' : 'Proses')]
     ],
     5.4,
     9.5
@@ -307,8 +306,7 @@ function drawPage(
     [sc.guru, cx[2]]
   ];
   signatures.forEach(([n, x]) => {
-    const w = T(n, x, ny, { b: 1, s: 10, a: 'center' });
-    LN(x - w / 2, ny + 0.8, x + w / 2, ny + 0.8, 0.4);
+    T(n, x, ny, { b: 1, s: 10, a: 'center' });
   });
 
   return o;

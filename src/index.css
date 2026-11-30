@@ -31,7 +31,7 @@
   font-family: var(--font-arabic);
 }
 
-/* Print styling for official A4 report card */
+/* Print styling for official A4/Landscape report cards & sheets */
 @media print {
   * {
     -webkit-print-color-adjust: exact !important;
@@ -43,12 +43,25 @@
     margin: 10mm 12mm 10mm 12mm;
   }
 
-  body {
+  html,
+  html.dark,
+  body,
+  #root,
+  .print-shell,
+  .print-shell-inner {
+    color-scheme: light !important;
     background: #ffffff !important;
     background-color: #ffffff !important;
-    color: #111827 !important;
+    color: #1c1917 !important;
     padding: 0 !important;
     margin: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    width: 100% !important;
+    display: block !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 
   .no-print {
@@ -57,6 +70,11 @@
 
   .print-only {
     display: block !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
   }
 
   .print-page {
@@ -64,10 +82,14 @@
     background-color: #ffffff !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     page-break-after: always;
     break-after: page;
   }
