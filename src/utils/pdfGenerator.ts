@@ -1,6 +1,7 @@
 import { Student, SchoolInfo, ClassTarget } from '../types';
 import { calculateStudent, formatScore, getPredikat, getSurahAverage, checkTargetAchievement } from './calculations';
-import { ROMAN_CLASS, PREDICATE_COMMENTS } from '../data/seedData';
+import { ROMAN_CLASS, PREDICATE_COMMENTS, DEFAULT_RAPORT_BG, DEFAULT_RAPORT_BG_IMAGE } from '../data/seedData';
+import { PAPER_DIMENSIONS } from '../components/RaportWatermarkLayer';
 
 const WR = [250, 333, 408, 500, 500, 833, 778, 180, 333, 333, 500, 564, 250, 333, 250, 278]
   .concat(Array(10).fill(500), [278, 278, 564, 564, 564, 444, 921],
@@ -17,7 +18,6 @@ const WB = [250, 333, 555, 500, 500, 1000, 833, 278, 333, 333, 500, 570, 250, 33
     [394, 220, 394, 520]);
 
 const PT = 72 / 25.4;
-const PH = 841.89; // A4 height in pt
 
 function tw(s: string, bold?: boolean): number {
   let w = 0;
@@ -109,18 +109,183 @@ async function jpegOf(src: string): Promise<ImageObj | null> {
   });
 }
 
+async function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (!src || src.length < 4) return resolve(null);
+    let done = false;
+    const finish = (res: HTMLImageElement | null) => {
+      if (!done) {
+        done = true;
+        resolve(res);
+      }
+    };
+    const timer = setTimeout(() => finish(null), 2500);
+    try {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        clearTimeout(timer);
+        finish(img);
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        finish(null);
+      };
+      img.src = src;
+    } catch {
+      clearTimeout(timer);
+      finish(null);
+    }
+  });
+}
+
+async function renderRaportBgJpeg(
+  school: SchoolInfo,
+  pageWmm: number,
+  pageHmm: number
+): Promise<ImageObj | null> {
+  const bg = {
+    ...DEFAULT_RAPORT_BG,
+    text: school.nama || DEFAULT_RAPORT_BG.text,
+    ...(school.raportBg || {})
+  };
+  if (!bg.enabled) return null;
+
+  const scale = 5.5; // ~1155px wide for A4, crisp & compact
+  const cw = Math.round(pageWmm * scale);
+  const ch = Math.round(pageHmm * scale);
+  const cv = document.createElement('canvas');
+  cv.width = cw;
+  cv.height = ch;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
+
+  if (bg.mode === 'image') {
+    const img = await loadHtmlImage(bg.bgImage || DEFAULT_RAPORT_BG_IMAGE);
+    if (!img) return null;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, bg.bgImageOpacity ?? 0.45));
+    // Cover-fit image
+    const imgRatio = img.width / (img.height || 1);
+    const cvRatio = cw / ch;
+    let dw = cw;
+    let dh = ch;
+    let dx = 0;
+    let dy = 0;
+    if (imgRatio > cvRatio) {
+      dw = ch * imgRatio;
+      dx = (cw - dw) / 2;
+    } else {
+      dh = cw / imgRatio;
+      dy = (ch - dh) / 2;
+    }
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+  } else {
+    // Generated mode: repeating diagonal text + centered logo with configurable layer order
+    const isLogoAboveText = (bg.logoLayer ?? 'above-text') === 'above-text';
+    const useLogoBackdrop = isLogoAboveText && (bg.logoBackdrop ?? true);
+
+    const drawDiagonalText = () => {
+      if (!bg.showText || !(bg.text || school.nama)) return;
+      const txt = (bg.text || school.nama || 'MI SYURIYAH').trim();
+      const fontSizePx = Math.round((bg.textSize || 15) * (cw / 794));
+      const angleRad = ((bg.textAngle ?? -35) * Math.PI) / 180;
+      const charCount = Math.max(8, txt.length);
+      const stepX = Math.round(charCount * fontSizePx * 0.72 + 56 * (cw / 794));
+      const stepY = Math.round(fontSizePx * 2.3);
+
+      ctx.save();
+      ctx.translate(cw / 2, ch / 2);
+      ctx.rotate(angleRad);
+      ctx.fillStyle = bg.textColor || '#7cb342';
+      ctx.globalAlpha = Math.max(0.03, Math.min(0.8, bg.textOpacity ?? 0.3));
+      ctx.font = `500 ${fontSizePx}px Georgia, "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const diag = Math.hypot(cw, ch);
+      let rowIndex = 0;
+      for (let yy = -diag; yy <= diag; yy += stepY) {
+        const offsetX = rowIndex % 2 === 0 ? 0 : stepX / 2;
+        for (let xx = -diag; xx <= diag; xx += stepX) {
+          ctx.fillText(txt, xx + offsetX, yy);
+        }
+        rowIndex++;
+      }
+      ctx.restore();
+    };
+
+    const drawCenterLogo = async () => {
+      if (!bg.showLogo) return;
+      const logoImg = await loadHtmlImage(bg.logoSrc || school.logoL || '');
+      if (!logoImg) return;
+      const maxLogoW = cw * (Math.max(15, Math.min(80, bg.logoSize ?? 42)) / 100);
+      const maxLogoH = ch * 0.65;
+      const r = Math.min(maxLogoW / (logoImg.width || 1), maxLogoH / (logoImg.height || 1));
+      const lw = logoImg.width * r;
+      const lh = logoImg.height * r;
+
+      if (useLogoBackdrop) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.ellipse(cw / 2, ch / 2, lw / 2, lh / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.03, Math.min(1, bg.logoOpacity ?? 0.28));
+      ctx.drawImage(logoImg, (cw - lw) / 2, (ch - lh) / 2, lw, lh);
+      ctx.restore();
+    };
+
+    if (isLogoAboveText) {
+      drawDiagonalText();
+      await drawCenterLogo();
+    } else {
+      await drawCenterLogo();
+      drawDiagonalText();
+    }
+  }
+
+  try {
+    const b64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1];
+    if (!b64) return null;
+    const bin = atob(b64);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return { w: cw, h: ch, bytes: u };
+  } catch {
+    return null;
+  }
+}
+
 function drawPage(
   st: Student,
   sc: SchoolInfo,
   surahList: string[],
   className: string,
   imgs: Record<string, ImageObj>,
+  pageWmm: number,
+  pageHmm: number,
   target?: ClassTarget
 ): string {
   let o = '';
+  const PH = pageHmm * PT;
   const px = (v: number) => (v * PT).toFixed(2);
   const py = (v: number) => (PH - v * PT).toFixed(2);
   const d = (v: number) => (v * PT).toFixed(2);
+
+  // Draw full-page background watermark first if available
+  if (imgs.raportBg) {
+    o += `q ${d(pageWmm)} 0 0 ${d(pageHmm)} 0 0 cm /raportBg Do Q\n`;
+  }
 
   const T = (
     s: string,
@@ -189,7 +354,8 @@ function drawPage(
     return y;
   };
 
-  const X0 = 18;
+  const X0 = (pageWmm - 174) / 2;
+  const CX = pageWmm / 2;
   const W = 174;
   const k = calculateStudent(st);
   let y = 14;
@@ -197,16 +363,16 @@ function drawPage(
   IMG('logoL', X0, y, 22);
   IMG('logoR', X0 + W - 22, y, 22);
 
-  T(sc.yayasan, 105, y + 5, { b: 1, s: 9.5, a: 'center' });
-  T(sc.nama, 105, y + 11.5, { b: 1, s: 15, a: 'center' });
-  T(`${sc.alamat}${sc.desa ? ' ' + sc.desa : ''}`, 105, y + 16.5, { s: 8.5, g: 0.3, a: 'center' });
-  T(`Kecamatan ${sc.kec}, Kabupaten ${sc.kab} – ${sc.prov}`, 105, y + 20.5, { s: 8.5, g: 0.3, a: 'center' });
+  T(sc.yayasan, CX, y + 5, { b: 1, s: 9.5, a: 'center' });
+  T(sc.nama, CX, y + 11.5, { b: 1, s: 15, a: 'center' });
+  T(`${sc.alamat}${sc.desa ? ' ' + sc.desa : ''}`, CX, y + 16.5, { s: 8.5, g: 0.3, a: 'center' });
+  T(`Kecamatan ${sc.kec}, Kabupaten ${sc.kab} – ${sc.prov}`, CX, y + 20.5, { s: 8.5, g: 0.3, a: 'center' });
 
   y += 25;
   LN(X0, y, X0 + W, y, 0.7);
 
   y += 9;
-  T('CAPAIAN BELAJAR', 105, y, { b: 1, s: 12, a: 'center' });
+  T('CAPAIAN BELAJAR', CX, y, { b: 1, s: 12, a: 'center' });
   y += 8;
 
   const id = (l: string, v: string, x: number, yy: number) => {
@@ -293,7 +459,7 @@ function drawPage(
   cl.forEach((l, i) => T(l, X0 + 2, y + 9 + i * 4.3, { s: 9.5 }));
 
   y += bh + 8;
-  const cx = [X0 + 29, 105, X0 + W - 29];
+  const cx = [X0 + 29, CX, X0 + W - 29];
   T('Orang Tua/Wali', cx[0], y + 4.5, { s: 10, a: 'center' });
   T('Kepala Madrasah', cx[1], y + 4.5, { s: 10, a: 'center' });
   T(sc.tanggal, cx[2], y, { s: 10, a: 'center' });
@@ -309,10 +475,13 @@ function drawPage(
     T(n, x, ny, { b: 1, s: 10, a: 'center' });
   });
 
+  // Footer teks aplikasi di kanan bawah setiap halaman PDF
+  T('E_Rapor_MI_Syuriyah_App', pageWmm - 14, pageHmm - 7, { s: 8, a: 'right', g: 0.45 });
+
   return o;
 }
 
-function assemblePdf(pages: string[], imgs: Record<string, ImageObj>): ArrayBuffer {
+function assemblePdf(pages: string[], imgs: Record<string, ImageObj>, pageWpt: number, pageHpt: number): ArrayBuffer {
   const chunks: Uint8Array[] = [];
   let off = 0;
   const offs: number[] = [];
@@ -367,7 +536,7 @@ function assemblePdf(pages: string[], imgs: Record<string, ImageObj>): ArrayBuff
     const p = po[i];
     obj(p, () =>
       put(
-        `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<<${xo}>>>>/Contents ${
+        `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pageWpt.toFixed(2)} ${pageHpt.toFixed(2)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<<${xo}>>>>/Contents ${
           p + 1
         } 0 R>>`
       )
@@ -402,7 +571,15 @@ export async function generateAndDownloadPdf(
   filename?: string,
   target?: ClassTarget
 ): Promise<void> {
+  const paperKey = school.raportBg?.paperSize || 'A4';
+  const paper = PAPER_DIMENSIONS[paperKey] || PAPER_DIMENSIONS.A4;
+  const pageWmm = paper.widthMm;
+  const pageHmm = paper.heightMm;
+
   const imgs: Record<string, ImageObj> = {};
+  const bgImg = await renderRaportBgJpeg(school, pageWmm, pageHmm);
+  if (bgImg) imgs.raportBg = bgImg;
+
   if (school.logoL) {
     const im = await jpegOf(school.logoL);
     if (im) imgs.logoL = im;
@@ -412,8 +589,8 @@ export async function generateAndDownloadPdf(
     if (im) imgs.logoR = im;
   }
 
-  const pages = students.map((st) => drawPage(st, school, surahList, className, imgs, target));
-  const buffer = assemblePdf(pages, imgs);
+  const pages = students.map((st) => drawPage(st, school, surahList, className, imgs, pageWmm, pageHmm, target));
+  const buffer = assemblePdf(pages, imgs, pageWmm * PT, pageHmm * PT);
 
   const blob = new Blob([buffer], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);

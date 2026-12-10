@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Student, SchoolInfo, ClassTarget } from '../types';
+import { Student, SchoolInfo, ClassTarget, PaperSize } from '../types';
 import { RaportDocument } from './RaportDocument';
+import { PAPER_DIMENSIONS, resolveRaportBg } from './RaportWatermarkLayer';
 import { generateAndDownloadPdf } from '../utils/pdfGenerator';
 import {
   Printer,
@@ -8,7 +9,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Layers,
-  FileCheck
+  FileCheck,
+  SlidersHorizontal,
+  FileText
 } from 'lucide-react';
 
 interface RaportViewProps {
@@ -21,6 +24,8 @@ interface RaportViewProps {
   target?: ClassTarget;
   onTriggerBatchPrint: () => void;
   onTriggerSinglePrint?: () => void;
+  onUpdateSchool?: (updated: SchoolInfo) => void;
+  onOpenSettings?: () => void;
 }
 
 export const RaportView: React.FC<RaportViewProps> = ({
@@ -32,10 +37,25 @@ export const RaportView: React.FC<RaportViewProps> = ({
   activeClass,
   target,
   onTriggerBatchPrint,
-  onTriggerSinglePrint
+  onTriggerSinglePrint,
+  onUpdateSchool,
+  onOpenSettings
 }) => {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const raportBg = resolveRaportBg(school);
+
+  const updateRaportBg = (partial: Partial<typeof raportBg>) => {
+    if (!onUpdateSchool) return;
+    onUpdateSchool({
+      ...school,
+      raportBg: {
+        ...raportBg,
+        ...partial
+      }
+    });
+  };
 
   const currentIndex = students.findIndex((s) => s.id === currentStudentId);
   const currentStudent = students[currentIndex] || students[0];
@@ -111,87 +131,185 @@ export const RaportView: React.FC<RaportViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Control bar */}
-      <div className="bg-white dark:bg-stone-900 rounded-2xl p-4 sm:p-5 border border-stone-200 dark:border-stone-800 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
-        {/* Student picker */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handlePrev}
-            title="Siswa Sebelumnya"
-            className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+      <div className="bg-white dark:bg-stone-900 rounded-2xl p-4 sm:p-5 border border-stone-200 dark:border-stone-800 shadow-xs space-y-3 no-print">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          {/* Student picker */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrev}
+              title="Siswa Sebelumnya"
+              className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
 
-          <select
-            value={currentStudent.id}
-            onChange={(e) => onSelectStudentId(e.target.value)}
-            className="py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-semibold text-xs sm:text-sm focus:outline-emerald-700 min-w-[220px] max-w-sm"
-          >
-            {students.map((s, idx) => (
-              <option key={s.id} value={s.id}>
-                {idx + 1}. {s.nama}
-              </option>
-            ))}
-          </select>
+            <select
+              value={currentStudent.id}
+              onChange={(e) => onSelectStudentId(e.target.value)}
+              className="py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-semibold text-xs sm:text-sm focus:outline-emerald-700 min-w-[220px] max-w-sm"
+            >
+              {students.map((s, idx) => (
+                <option key={s.id} value={s.id}>
+                  {idx + 1}. {s.nama}
+                </option>
+              ))}
+            </select>
 
-          <button
-            type="button"
-            onClick={handleNext}
-            title="Siswa Berikutnya"
-            className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              title="Siswa Berikutnya"
+              className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Print Single */}
+            <button
+              type="button"
+              onClick={handlePrintSingle}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 rounded-xl transition-colors cursor-pointer shadow-2xs"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Cetak Raport Ini</span>
+            </button>
+
+            {/* Download Single PDF */}
+            <button
+              type="button"
+              disabled={isGeneratingPdf}
+              onClick={handleDownloadSinglePdf}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 rounded-xl transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+            >
+              <Download className="w-4 h-4 text-emerald-800 dark:text-emerald-400" />
+              <span>Unduh PDF (.pdf)</span>
+            </button>
+
+            {/* Batch Print All */}
+            <button
+              type="button"
+              onClick={onTriggerBatchPrint}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-xl transition-colors cursor-pointer"
+              title="Cetak seluruh siswa kelas ini sekaligus"
+            >
+              <Layers className="w-4 h-4" />
+              <span>Cetak Seluruh Kelas</span>
+            </button>
+
+            {/* Download Class PDF */}
+            <button
+              type="button"
+              disabled={isGeneratingPdf}
+              onClick={handleDownloadClassPdf}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+              title="Unduh seluruh raport kelas ini dalam 1 berkas PDF"
+            >
+              <FileCheck className="w-4 h-4" />
+              <span>Unduh PDF Kelas</span>
+            </button>
+          </div>
         </div>
 
-        {/* Action buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Print Single */}
-          <button
-            type="button"
-            onClick={handlePrintSingle}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 rounded-xl transition-colors cursor-pointer shadow-2xs"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Cetak Raport Ini</span>
-          </button>
+        {/* Quick Paper & Background Strip */}
+        <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-stone-500 dark:text-stone-400 font-semibold">
+              <FileText className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+              <span>Kertas:</span>
+            </span>
+            {onUpdateSchool ? (
+              <select
+                value={raportBg.paperSize}
+                onChange={(e) => updateRaportBg({ paperSize: e.target.value as PaperSize })}
+                className="py-1 px-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-stone-800 dark:text-stone-200 font-semibold text-xs focus:outline-emerald-700 cursor-pointer"
+              >
+                {(['A4', 'F4', 'Letter'] as PaperSize[]).map((sizeKey) => (
+                  <option key={sizeKey} value={sizeKey}>
+                    {PAPER_DIMENSIONS[sizeKey].label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="font-semibold text-stone-700 dark:text-stone-200">
+                {PAPER_DIMENSIONS[raportBg.paperSize]?.label || 'A4'}
+              </span>
+            )}
 
-          {/* Download Single PDF */}
-          <button
-            type="button"
-            disabled={isGeneratingPdf}
-            onClick={handleDownloadSinglePdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700 rounded-xl transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-          >
-            <Download className="w-4 h-4 text-emerald-800 dark:text-emerald-400" />
-            <span>Unduh PDF (.pdf)</span>
-          </button>
+            {onUpdateSchool && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => updateRaportBg({ enabled: !raportBg.enabled })}
+                  className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                    raportBg.enabled
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 border-stone-200 dark:border-stone-700'
+                  }`}
+                >
+                  Background: {raportBg.enabled ? 'Aktif' : 'Nonaktif'}
+                </button>
 
-          {/* Batch Print All */}
-          <button
-            type="button"
-            onClick={onTriggerBatchPrint}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-xl transition-colors cursor-pointer"
-            title="Cetak seluruh siswa kelas ini sekaligus"
-          >
-            <Layers className="w-4 h-4" />
-            <span>Cetak Seluruh Kelas</span>
-          </button>
+                {raportBg.enabled && (
+                  <div className="inline-flex rounded-lg border border-stone-200 dark:border-stone-700 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => updateRaportBg({ mode: 'generated' })}
+                      className={`px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                        raportBg.mode === 'generated'
+                          ? 'bg-emerald-800 text-white'
+                          : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-50'
+                      }`}
+                    >
+                      Teks &amp; Logo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateRaportBg({ mode: 'image' })}
+                      className={`px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                        raportBg.mode === 'image'
+                          ? 'bg-emerald-800 text-white'
+                          : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-50'
+                      }`}
+                    >
+                      Gambar Utuh
+                    </button>
+                  </div>
+                )}
 
-          {/* Download Class PDF */}
-          <button
-            type="button"
-            disabled={isGeneratingPdf}
-            onClick={handleDownloadClassPdf}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-            title="Unduh seluruh raport kelas ini dalam 1 berkas PDF"
-          >
-            <FileCheck className="w-4 h-4" />
-            <span>Unduh PDF Kelas</span>
-          </button>
+                {raportBg.enabled && raportBg.mode === 'generated' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateRaportBg({
+                        logoLayer: (raportBg.logoLayer ?? 'above-text') === 'above-text' ? 'below-text' : 'above-text'
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-medium text-stone-700 dark:text-stone-200 cursor-pointer transition-colors"
+                    title="Ubah urutan lapisan antara logo tengah dan teks diagonal"
+                  >
+                    {(raportBg.logoLayer ?? 'above-text') === 'above-text' ? 'Logo di Atas Teks' : 'Teks di Atas Logo'}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Atur Kertas &amp; Background</span>
+            </button>
+          )}
         </div>
       </div>
 

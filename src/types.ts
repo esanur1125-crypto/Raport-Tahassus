@@ -1,5 +1,29 @@
 export type Predikat = 'A' | 'B' | 'C' | 'D' | 'E';
 
+export type PaperSize = 'A4' | 'F4' | 'Letter';
+export type RaportBgMode = 'generated' | 'image';
+export type RaportLogoLayer = 'above-text' | 'below-text';
+
+export interface RaportBackgroundConfig {
+  enabled: boolean;
+  paperSize: PaperSize;
+  mode: RaportBgMode;
+  showText: boolean;
+  text: string;
+  textColor: string;
+  textOpacity: number;
+  textSize: number;
+  textAngle: number;
+  showLogo: boolean;
+  logoSrc?: string;
+  logoOpacity: number;
+  logoSize: number;
+  logoLayer?: RaportLogoLayer;
+  logoBackdrop?: boolean;
+  bgImage?: string;
+  bgImageOpacity: number;
+}
+
 export interface SchoolInfo {
   nama: string;
   npsn: string;
@@ -19,6 +43,7 @@ export interface SchoolInfo {
   logoR?: string;
   appIcon?: string;
   favicon?: string;
+  raportBg?: RaportBackgroundConfig;
 }
 
 export type ScoreTuple = [number | null, number | null, number | null]; // [Tajwid, Makhroj, Kelancaran]

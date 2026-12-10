@@ -77,6 +77,28 @@ export const PREDICATE_COMMENTS: Record<Predikat, string> = {
 // SVG default emblem for Madrasah & Kemenag if no custom logo uploaded
 export const DEFAULT_LOGO_MADRASAH = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="46" stroke="%230b6b58" stroke-width="4" fill="%23f0fdf4"/><path d="M50 14 L54 28 L68 28 L57 37 L61 51 L50 42 L39 51 L43 37 L32 28 L46 28 Z" fill="%230b6b58"/><path d="M30 68 C38 60 62 60 70 68 L66 82 C58 78 42 78 34 82 Z" fill="%230b6b58"/><circle cx="50" cy="50" r="14" stroke="%230b6b58" stroke-width="2" fill="white"/><text x="50" y="54" font-size="12" font-family="serif" text-anchor="middle" fill="%230b6b58" font-weight="bold">MI</text></svg>`;
 
+export const DEFAULT_RAPORT_BG_IMAGE = '/assets/aistudio/Background_Raport_BTQ_1_14ae391f.png';
+
+export const DEFAULT_RAPORT_BG: NonNullable<AppState['school']['raportBg']> = {
+  enabled: true,
+  paperSize: 'A4',
+  mode: 'generated',
+  showText: true,
+  text: 'MI SYURIYAH',
+  textColor: '#7cb342',
+  textOpacity: 0.3,
+  textSize: 15,
+  textAngle: -35,
+  showLogo: true,
+  logoSrc: '',
+  logoOpacity: 0.28,
+  logoSize: 42,
+  logoLayer: 'above-text',
+  logoBackdrop: true,
+  bgImage: DEFAULT_RAPORT_BG_IMAGE,
+  bgImageOpacity: 0.45
+};
+
 export const SEED_DATA: AppState = {
   school: {
     nama: "MI SYURIYAH",
@@ -93,8 +115,11 @@ export const SEED_DATA: AppState = {
     tahun: "2025/2026",
     tanggal: "Brebes, 15 Juni 2026",
     yayasan: "YAYASAN PENDIDIKAN ISLAM SYURIYAH",
-    logoL: DEFAULT_LOGO_MADRASAH,
-    logoR: DEFAULT_LOGO_MADRASAH
+    logoL: '/assets/aistudio/file_000000002e208211b16049e870bcbdf4_12d9f934.png',
+    logoR: DEFAULT_LOGO_MADRASAH,
+    appIcon: '/assets/aistudio/file_000000002e208211b16049e870bcbdf4_12d9f934.png',
+    favicon: '/assets/aistudio/file_000000002e208211b16049e870bcbdf4_12d9f934.png',
+    raportBg: { ...DEFAULT_RAPORT_BG }
   },
   classes: {
     "1": [

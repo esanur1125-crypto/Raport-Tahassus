@@ -156,6 +156,11 @@ export const RekapNilaiPrintDocument: React.FC<RekapNilaiPrintDocumentProps> = (
           <div className="font-bold text-stone-900">{school.guru}</div>
         </div>
       </div>
+
+      {/* FOOTER APLIKASI */}
+      <div className="mt-5 pt-2 border-t border-stone-200 text-right text-[9.5px] font-mono text-stone-400 tracking-wide">
+        E_Rapor_MI_Syuriyah_App
+      </div>
     </article>
   );
 };

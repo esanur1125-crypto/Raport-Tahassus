@@ -1,6 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { SchoolInfo, AppState, ClassTarget } from '../types';
-import { DEFAULT_LOGO_MADRASAH, JILID_OPTIONS, ROMAN_CLASS } from '../data/seedData';
+import { SchoolInfo, AppState, ClassTarget, PaperSize, RaportBackgroundConfig } from '../types';
+import {
+  DEFAULT_LOGO_MADRASAH,
+  DEFAULT_RAPORT_BG,
+  DEFAULT_RAPORT_BG_IMAGE,
+  JILID_OPTIONS,
+  ROMAN_CLASS
+} from '../data/seedData';
+import { PAPER_DIMENSIONS, RaportWatermarkLayer, resolveRaportBg } from './RaportWatermarkLayer';
 import { downloadJsonBackup } from '../utils/storage';
 import { getSurahTargetCount } from '../utils/calculations';
 import { googleSignIn, initAuth, getAccessToken } from '../utils/googleAuth';
@@ -17,7 +24,9 @@ import {
   Target,
   BookOpen,
   Sparkles,
-  FileSpreadsheet
+  FileSpreadsheet,
+  FileText,
+  Layers
 } from 'lucide-react';
 
 interface SetelanViewProps {
@@ -79,6 +88,21 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
   const [isInstalled, setIsInstalled] = useState(false);
   const fileInputFaviconRef = useRef<HTMLInputElement>(null);
   const fileInputAppIconRef = useRef<HTMLInputElement>(null);
+  const fileInputBgLogoRef = useRef<HTMLInputElement>(null);
+  const fileInputBgImageRef = useRef<HTMLInputElement>(null);
+  const [bgUploadError, setBgUploadError] = useState<string | null>(null);
+
+  const raportBg = resolveRaportBg(school);
+
+  const updateRaportBg = (partial: Partial<RaportBackgroundConfig>) => {
+    onUpdateSchool({
+      ...school,
+      raportBg: {
+        ...raportBg,
+        ...partial
+      }
+    });
+  };
 
   useEffect(() => {
     const handleBeforeInstall = (e: any) => {
@@ -169,6 +193,62 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
       ...school,
       appIcon: compressedUrl
     });
+  };
+
+  const handleBgLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setBgUploadError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setBgUploadError('File logo background harus berupa gambar (PNG atau JPG).');
+      setTimeout(() => setBgUploadError(null), 4000);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxDim = 320;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/png');
+          updateRaportBg({ logoSrc: dataUrl, showLogo: true });
+        }
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleBgImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setBgUploadError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setBgUploadError('File background kertas harus berupa gambar (PNG atau JPG).');
+      setTimeout(() => setBgUploadError(null), 4000);
+      return;
+    }
+    const compressedUrl = await compressAndUploadImage(file, 1000);
+    if (compressedUrl) {
+      updateRaportBg({ bgImage: compressedUrl, mode: 'image', enabled: true });
+    }
+    e.target.value = '';
   };
 
   useEffect(() => {
@@ -537,6 +617,565 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
               <div className="flex items-center justify-center h-12 w-12">
                 {school.logoR && <img src={school.logoR} alt="" className="max-h-12 max-w-12 object-contain" />}
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* PENGATURAN KERTAS & BACKGROUND RAPORT (TEKS & LOGO) */}
+      <div className="bg-white dark:bg-stone-900 rounded-2xl p-6 border border-stone-200 dark:border-stone-800 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+          <div>
+            <h2 className="font-display font-bold text-base text-stone-900 dark:text-stone-100 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-emerald-800 dark:text-emerald-400" />
+              Pengaturan Kertas &amp; Background Raport (Teks &amp; Logo)
+            </h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              Atur ukuran kertas cetak/PDF serta watermark teks diagonal dan logo tengah pada lembar raport.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => updateRaportBg({ enabled: !raportBg.enabled })}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                raportBg.enabled
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border-stone-200 dark:border-stone-700'
+              }`}
+            >
+              Background: {raportBg.enabled ? 'Aktif' : 'Nonaktif'}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateSchool({
+                  ...school,
+                  raportBg: {
+                    ...DEFAULT_RAPORT_BG,
+                    text: school.nama || DEFAULT_RAPORT_BG.text
+                  }
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-xl transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Default</span>
+            </button>
+          </div>
+        </div>
+
+        {bgUploadError && (
+          <div className="mb-4 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 p-2.5 rounded-xl border border-rose-200 dark:border-rose-900">
+            {bgUploadError}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Controls Column */}
+          <div className="lg:col-span-7 space-y-5">
+            {/* 1. Ukuran Kertas */}
+            <div className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 space-y-2.5">
+              <div className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                <span>Ukuran Kertas Cetak &amp; PDF</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {(['A4', 'F4', 'Letter'] as PaperSize[]).map((sizeKey) => {
+                  const dim = PAPER_DIMENSIONS[sizeKey];
+                  const isActive = raportBg.paperSize === sizeKey;
+                  return (
+                    <button
+                      key={sizeKey}
+                      type="button"
+                      onClick={() => updateRaportBg({ paperSize: sizeKey })}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 ring-2 ring-emerald-500/20'
+                          : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                      }`}
+                    >
+                      <div className={`text-xs font-bold ${isActive ? 'text-emerald-900 dark:text-emerald-300' : 'text-stone-800 dark:text-stone-200'}`}>
+                        {sizeKey === 'F4' ? 'F4 / Folio' : sizeKey}
+                      </div>
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
+                        {dim.widthMm} × {dim.heightMm} mm
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Mode Background */}
+            <div className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 space-y-3">
+              <div className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                Jenis Background Kertas Raport
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateRaportBg({ mode: 'generated', enabled: true })}
+                  className={`px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer text-left ${
+                    raportBg.mode === 'generated'
+                      ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                      : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                  }`}
+                >
+                  <div>Teks Diagonal &amp; Logo</div>
+                  <div className={`text-[10px] font-normal mt-0.5 ${raportBg.mode === 'generated' ? 'text-emerald-100' : 'text-stone-400'}`}>
+                    Atur teks, warna, sudut &amp; logo bebas
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateRaportBg({ mode: 'image', enabled: true })}
+                  className={`px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer text-left ${
+                    raportBg.mode === 'image'
+                      ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                      : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                  }`}
+                >
+                  <div>Gambar Background Utuh</div>
+                  <div className={`text-[10px] font-normal mt-0.5 ${raportBg.mode === 'image' ? 'text-emerald-100' : 'text-stone-400'}`}>
+                    Template bawaan / unggah PNG-JPG
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* 3A. Controls for Generated Mode */}
+            {raportBg.mode === 'generated' && (
+              <div className="space-y-4">
+                {/* Teks Diagonal Settings */}
+                <div className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 space-y-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={raportBg.showText}
+                        onChange={(e) => updateRaportBg({ showText: e.target.checked })}
+                        className="rounded accent-emerald-700 w-4 h-4"
+                      />
+                      <span>Tampilkan Teks Background Berulang</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => updateRaportBg({ text: school.nama || 'MI SYURIYAH' })}
+                      className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      Ikuti Nama Madrasah
+                    </button>
+                  </div>
+
+                  {raportBg.showText && (
+                    <div className="space-y-3 pt-1">
+                      <div>
+                        <label className="block font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                          Teks Watermark
+                        </label>
+                        <input
+                          type="text"
+                          value={raportBg.text}
+                          onChange={(e) => updateRaportBg({ text: e.target.value })}
+                          placeholder="Contoh: MI SYURIYAH"
+                          className="w-full py-2 px-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:outline-emerald-700 font-semibold"
+                        />
+                      </div>
+
+                      {/* Warna Teks */}
+                      <div>
+                        <label className="block font-semibold text-stone-600 dark:text-stone-400 mb-1.5">
+                          Warna Teks
+                        </label>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="color"
+                            value={raportBg.textColor}
+                            onChange={(e) => updateRaportBg({ textColor: e.target.value })}
+                            className="w-9 h-8 rounded-lg border border-stone-300 dark:border-stone-600 cursor-pointer bg-transparent p-0.5"
+                            title="Pilih warna kustom"
+                          />
+                          {[
+                            { label: 'Hijau Lembut', hex: '#7cb342' },
+                            { label: 'Hijau Madrasah', hex: '#15803d' },
+                            { label: 'Abu Klasik', hex: '#64748b' },
+                            { label: 'Biru Teduh', hex: '#0284c7' },
+                            { label: 'Emas Hangat', hex: '#b45309' }
+                          ].map((swatch) => (
+                            <button
+                              key={swatch.hex}
+                              type="button"
+                              onClick={() => updateRaportBg({ textColor: swatch.hex })}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                                raportBg.textColor.toLowerCase() === swatch.hex
+                                  ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200'
+                                  : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 hover:bg-stone-100'
+                              }`}
+                            >
+                              <span
+                                className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+                                style={{ backgroundColor: swatch.hex }}
+                              />
+                              <span>{swatch.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Sliders: Opacity, Size, Angle */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                        <div>
+                          <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                            <span>Transparansi</span>
+                            <span className="tabular-nums">{Math.round(raportBg.textOpacity * 100)}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={5}
+                            max={65}
+                            value={Math.round(raportBg.textOpacity * 100)}
+                            onChange={(e) => updateRaportBg({ textOpacity: Number(e.target.value) / 100 })}
+                            className="w-full accent-emerald-700 cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                            <span>Ukuran Teks</span>
+                            <span className="tabular-nums">{raportBg.textSize}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={10}
+                            max={26}
+                            value={raportBg.textSize}
+                            onChange={(e) => updateRaportBg({ textSize: Number(e.target.value) })}
+                            className="w-full accent-emerald-700 cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                            <span>Kemiringan</span>
+                            <span className="tabular-nums">{raportBg.textAngle}°</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-60}
+                            max={60}
+                            step={5}
+                            value={raportBg.textAngle}
+                            onChange={(e) => updateRaportBg({ textAngle: Number(e.target.value) })}
+                            className="w-full accent-emerald-700 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Urutan Lapisan Logo & Teks */}
+                <div className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 space-y-3 text-xs">
+                  <div className="font-bold text-stone-800 dark:text-stone-200">
+                    Urutan Lapisan Logo &amp; Teks Background
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateRaportBg({ logoLayer: 'above-text' })}
+                      className={`px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer text-left ${
+                        (raportBg.logoLayer ?? 'above-text') === 'above-text'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                      }`}
+                    >
+                      <div>Logo di Atas Teks</div>
+                      <div
+                        className={`text-[10px] font-normal mt-0.5 ${
+                          (raportBg.logoLayer ?? 'above-text') === 'above-text' ? 'text-emerald-100' : 'text-stone-400'
+                        }`}
+                      >
+                        Logo tampil di depan teks miring
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateRaportBg({ logoLayer: 'below-text' })}
+                      className={`px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer text-left ${
+                        raportBg.logoLayer === 'below-text'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                      }`}
+                    >
+                      <div>Teks di Atas Logo</div>
+                      <div
+                        className={`text-[10px] font-normal mt-0.5 ${
+                          raportBg.logoLayer === 'below-text' ? 'text-emerald-100' : 'text-stone-400'
+                        }`}
+                      >
+                        Teks miring melintasi bagian logo
+                      </div>
+                    </button>
+                  </div>
+
+                  {(raportBg.logoLayer ?? 'above-text') === 'above-text' && (
+                    <label className="flex items-center gap-2 pt-1 text-[11px] font-medium text-stone-700 dark:text-stone-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={raportBg.logoBackdrop ?? true}
+                        onChange={(e) => updateRaportBg({ logoBackdrop: e.target.checked })}
+                        className="rounded accent-emerald-700 w-4 h-4"
+                      />
+                      <span>Tutup teks di belakang logo dengan alas putih bersih</span>
+                    </label>
+                  )}
+                </div>
+
+                {/* Logo Tengah Settings */}
+                <div className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 space-y-3.5 text-xs">
+                  <label className="font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={raportBg.showLogo}
+                      onChange={(e) => updateRaportBg({ showLogo: e.target.checked })}
+                      className="rounded accent-emerald-700 w-4 h-4"
+                    />
+                    <span>Tampilkan Logo Tengah (Watermark)</span>
+                  </label>
+
+                  {raportBg.showLogo && (
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-start gap-3">
+                        <div className="w-16 h-16 rounded-xl bg-white border border-stone-300 dark:border-stone-700 flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+                          {raportBg.logoSrc || school.logoL ? (
+                            <img
+                              src={raportBg.logoSrc || school.logoL}
+                              alt="Logo Background"
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-[10px] text-stone-400 text-center">Belum ada</span>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                            {raportBg.logoSrc
+                              ? 'Menggunakan logo background khusus.'
+                              : 'Otomatis mengikuti Logo Kop Kiri Madrasah.'}
+                          </div>
+                          <input
+                            ref={fileInputBgLogoRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleBgLogoUpload}
+                            className="hidden"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => fileInputBgLogoRef.current?.click()}
+                              className="px-3 py-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-lg cursor-pointer"
+                            >
+                              Unggah Logo Khusus
+                            </button>
+                            {raportBg.logoSrc && (
+                              <button
+                                type="button"
+                                onClick={() => updateRaportBg({ logoSrc: '' })}
+                                className="px-2.5 py-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-700 rounded-lg cursor-pointer"
+                              >
+                                Ikuti Logo Kop Kiri
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                            <span>Ukuran Logo</span>
+                            <span className="tabular-nums">{raportBg.logoSize}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={20}
+                            max={70}
+                            value={raportBg.logoSize}
+                            onChange={(e) => updateRaportBg({ logoSize: Number(e.target.value) })}
+                            className="w-full accent-emerald-700 cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                            <span>Transparansi Logo</span>
+                            <span className="tabular-nums">{Math.round(raportBg.logoOpacity * 100)}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={5}
+                            max={100}
+                            value={Math.round(raportBg.logoOpacity * 100)}
+                            onChange={(e) => updateRaportBg({ logoOpacity: Number(e.target.value) / 100 })}
+                            className="w-full accent-emerald-700 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 3B. Controls for Full Image Mode */}
+            {raportBg.mode === 'image' && (
+              <div className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 space-y-4 text-xs">
+                <div className="flex items-start gap-4">
+                  <div className="w-20 h-28 rounded-xl bg-white border border-stone-300 dark:border-stone-700 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs">
+                    {raportBg.bgImage || DEFAULT_RAPORT_BG_IMAGE ? (
+                      <img
+                        src={raportBg.bgImage || DEFAULT_RAPORT_BG_IMAGE}
+                        alt="Background Raport"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-stone-400 text-center px-1">Belum ada</span>
+                    )}
+                  </div>
+                  <div className="space-y-2.5 flex-1">
+                    <div>
+                      <div className="font-bold text-stone-800 dark:text-stone-200">
+                        Gambar Background Kertas Raport
+                      </div>
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                        Gunakan template resmi MI Syuriyah (teks diagonal &amp; logo) atau unggah gambar desain kertas sendiri.
+                      </p>
+                    </div>
+                    <input
+                      ref={fileInputBgImageRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBgImageUpload}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fileInputBgImageRef.current?.click()}
+                        className="px-3 py-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 rounded-lg cursor-pointer"
+                      >
+                        Unggah Gambar Background
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateRaportBg({ bgImage: DEFAULT_RAPORT_BG_IMAGE })}
+                        className="px-2.5 py-1.5 text-xs font-medium text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg cursor-pointer"
+                      >
+                        Template Bawaan MI Syuriyah
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                    <span>Transparansi Gambar Background</span>
+                    <span className="tabular-nums">{Math.round((raportBg.bgImageOpacity ?? 0.45) * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={10}
+                    max={100}
+                    value={Math.round((raportBg.bgImageOpacity ?? 0.45) * 100)}
+                    onChange={(e) => updateRaportBg({ bgImageOpacity: Number(e.target.value) / 100 })}
+                    className="w-full accent-emerald-700 cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Live Paper Preview Column */}
+          <div className="lg:col-span-5 flex flex-col items-center">
+            <div className="w-full max-w-[300px]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-2">
+                <span>Pratinjau Kertas Raport</span>
+                <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                  {PAPER_DIMENSIONS[raportBg.paperSize]?.label.split(' ')[0] || 'A4'}
+                </span>
+              </div>
+
+              <div
+                className="relative w-full bg-white text-stone-900 rounded-xl border border-stone-300 dark:border-stone-700 shadow-md overflow-hidden p-4 select-none"
+                style={{
+                  aspectRatio: `${PAPER_DIMENSIONS[raportBg.paperSize]?.widthMm || 210} / ${
+                    PAPER_DIMENSIONS[raportBg.paperSize]?.heightMm || 297
+                  }`
+                }}
+              >
+                <RaportWatermarkLayer school={school} scale={0.42} />
+
+                {/* Miniature Raport Content Skeleton */}
+                <div className="relative z-10 h-full flex flex-col justify-between font-doc">
+                  <div>
+                    {/* Mini Kop */}
+                    <div className="grid grid-cols-[24px_1fr_24px] items-center gap-1 border-b border-stone-800 pb-1.5 mb-2">
+                      <div className="w-6 h-6 flex items-center justify-center">
+                        {school.logoL && <img src={school.logoL} alt="" className="max-h-6 max-w-6 object-contain" />}
+                      </div>
+                      <div className="text-center leading-tight">
+                        <div className="text-[6px] uppercase font-bold text-stone-700 truncate">{school.yayasan}</div>
+                        <div className="text-[8px] uppercase font-bold text-stone-900 truncate">{school.nama}</div>
+                      </div>
+                      <div className="w-6 h-6 flex items-center justify-center">
+                        {school.logoR && <img src={school.logoR} alt="" className="max-h-6 max-w-6 object-contain" />}
+                      </div>
+                    </div>
+
+                    <div className="text-center text-[7px] font-bold uppercase tracking-wide text-stone-900 mb-2">
+                      Laporan Capaian Pembelajaran Tahassus
+                    </div>
+
+                    {/* Mini Table */}
+                    <div className="border border-stone-400/80 text-[6px] bg-white/35">
+                      <div className="grid grid-cols-4 bg-stone-100/75 border-b border-stone-400/80 font-bold px-1.5 py-1">
+                        <span className="col-span-2">Materi / Aspek</span>
+                        <span className="text-center">Nilai</span>
+                        <span className="text-center">Status</span>
+                      </div>
+                      {[1, 2, 3, 4].map((row) => (
+                        <div
+                          key={row}
+                          className="grid grid-cols-4 border-b last:border-b-0 border-stone-300/80 px-1.5 py-1 text-stone-700"
+                        >
+                          <span className="col-span-2 h-1.5 bg-stone-300/70 rounded-xs w-4/5 my-0.5" />
+                          <span className="h-1.5 bg-stone-300/70 rounded-xs w-1/2 mx-auto my-0.5" />
+                          <span className="h-1.5 bg-emerald-500/40 rounded-xs w-3/5 mx-auto my-0.5" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Mini Signatures */}
+                  <div className="grid grid-cols-2 gap-4 pt-2 text-[6px] text-center text-stone-700">
+                    <div>
+                      <div>Kepala Madrasah</div>
+                      <div className="h-5" />
+                      <div className="font-bold truncate">{school.kepala}</div>
+                    </div>
+                    <div>
+                      <div>Guru Pengampu</div>
+                      <div className="h-5" />
+                      <div className="font-bold truncate">{school.guru}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 text-center mt-2">
+                Diterapkan otomatis saat pratinjau, cetak browser, dan unduh PDF.
+              </p>
             </div>
           </div>
         </div>

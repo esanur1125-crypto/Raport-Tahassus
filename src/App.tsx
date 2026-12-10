@@ -674,6 +674,11 @@ export default function App() {
             target={activeClassTarget}
             onTriggerBatchPrint={handleTriggerBatchRaportPrint}
             onTriggerSinglePrint={handleTriggerSingleRaportPrint}
+            onUpdateSchool={handleUpdateSchool}
+            onOpenSettings={() => {
+              setActiveTab('setelan');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 

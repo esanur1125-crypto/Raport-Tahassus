@@ -94,6 +94,14 @@
     break-after: page;
   }
 
+  .print-page.raport-paper {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: var(--raport-print-min-h, 274mm) !important;
+    overflow: hidden !important;
+  }
+
   .print-page:last-child {
     page-break-after: auto;
     break-after: auto;

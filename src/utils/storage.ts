@@ -1,5 +1,5 @@
 import { AppState, Student } from '../types';
-import { SEED_DATA, DEFAULT_LOGO_MADRASAH } from '../data/seedData';
+import { SEED_DATA, DEFAULT_LOGO_MADRASAH, DEFAULT_RAPORT_BG } from '../data/seedData';
 import { calculateStudent, formatScore } from './calculations';
 
 const STORAGE_KEY = 'raport-tahassus-mi-syuriyah-v3';
@@ -61,7 +61,16 @@ export function loadAppState(): AppState {
         }
 
         return {
-          school: parsed.school,
+          school: {
+            ...SEED_DATA.school,
+            ...parsed.school,
+            appIcon: parsed.school?.appIcon || parsed.school?.logoL || SEED_DATA.school.appIcon,
+            favicon: parsed.school?.favicon || parsed.school?.logoL || SEED_DATA.school.favicon,
+            raportBg: {
+              ...DEFAULT_RAPORT_BG,
+              ...(parsed.school?.raportBg || {})
+            }
+          },
           classes,
           surah: parsed.surah,
           journal: Array.isArray(parsed.journal) ? parsed.journal : SEED_DATA.journal,
@@ -93,6 +102,9 @@ export function saveAppState(state: AppState): void {
       if (slimState.school.appIcon && slimState.school.appIcon.length > 50000) {
         slimState.school.appIcon = '';
       }
+      if (slimState.school.raportBg?.bgImage && slimState.school.raportBg.bgImage.length > 300000) {
+        slimState.school.raportBg.bgImage = DEFAULT_RAPORT_BG.bgImage;
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
     } else {
       localStorage.setItem(STORAGE_KEY, json);
@@ -105,6 +117,10 @@ export function saveAppState(state: AppState): void {
       slimState.school.logoR = '';
       slimState.school.appIcon = '';
       slimState.school.favicon = '';
+      if (slimState.school.raportBg) {
+        slimState.school.raportBg.bgImage = DEFAULT_RAPORT_BG.bgImage;
+        slimState.school.raportBg.logoSrc = '';
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
     } catch (e) {
       console.error('Emergency storage fallback failed:', e);

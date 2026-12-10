@@ -175,6 +175,11 @@ export const NilaiInputClassPrintDocument: React.FC<NilaiInputClassPrintDocument
           <div className="font-bold text-stone-900">{school.guru}</div>
         </div>
       </div>
+
+      {/* FOOTER APLIKASI */}
+      <div className="mt-2 pt-1.5 border-t border-stone-200 text-right text-[8.5px] font-mono text-stone-400 tracking-wide">
+        E_Rapor_MI_Syuriyah_App
+      </div>
     </article>
   );
 };
