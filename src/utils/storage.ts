@@ -1,5 +1,5 @@
 import { AppState, Student } from '../types';
-import { SEED_DATA, DEFAULT_LOGO_MADRASAH, DEFAULT_RAPORT_BG } from '../data/seedData';
+import { SEED_DATA, DEFAULT_LOGO_MADRASAH, DEFAULT_RAPORT_BG, DEFAULT_KOP_CONFIG } from '../data/seedData';
 import { calculateStudent, formatScore } from './calculations';
 
 const STORAGE_KEY = 'raport-tahassus-mi-syuriyah-v3';
@@ -69,6 +69,10 @@ export function loadAppState(): AppState {
             raportBg: {
               ...DEFAULT_RAPORT_BG,
               ...(parsed.school?.raportBg || {})
+            },
+            kopConfig: {
+              ...DEFAULT_KOP_CONFIG,
+              ...(parsed.school?.kopConfig || {})
             }
           },
           classes,

@@ -1,13 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { SchoolInfo, AppState, ClassTarget, PaperSize, RaportBackgroundConfig } from '../types';
+import { SchoolInfo, AppState, ClassTarget, PaperSize, RaportBackgroundConfig, KopSuratConfig } from '../types';
 import {
   DEFAULT_LOGO_MADRASAH,
   DEFAULT_RAPORT_BG,
   DEFAULT_RAPORT_BG_IMAGE,
+  DEFAULT_KOP_CONFIG,
   JILID_OPTIONS,
   ROMAN_CLASS
 } from '../data/seedData';
 import { PAPER_DIMENSIONS, RaportWatermarkLayer, resolveRaportBg } from './RaportWatermarkLayer';
+import { KopSuratHeader, resolveKopConfig } from './KopSuratHeader';
 import { downloadJsonBackup } from '../utils/storage';
 import { getSurahTargetCount } from '../utils/calculations';
 import { googleSignIn, initAuth, getAccessToken } from '../utils/googleAuth';
@@ -93,12 +95,23 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
   const [bgUploadError, setBgUploadError] = useState<string | null>(null);
 
   const raportBg = resolveRaportBg(school);
+  const kopConfig = resolveKopConfig(school);
 
   const updateRaportBg = (partial: Partial<RaportBackgroundConfig>) => {
     onUpdateSchool({
       ...school,
       raportBg: {
         ...raportBg,
+        ...partial
+      }
+    });
+  };
+
+  const updateKopConfig = (partial: Partial<KopSuratConfig>) => {
+    onUpdateSchool({
+      ...school,
+      kopConfig: {
+        ...kopConfig,
         ...partial
       }
     });
@@ -595,29 +608,116 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
           </div>
         </div>
 
-        {/* Live Kop Surat Preview (Explicitly white paper) */}
-        <div className="mt-6 pt-5 border-t border-stone-200 dark:border-stone-800">
-          <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block mb-2">
-            Pratinjau Kop Surat
-          </span>
-          <div className="border border-stone-300 dark:border-stone-700 rounded-xl p-4 bg-white text-stone-900 font-doc text-center text-xs">
-            <div className="grid grid-cols-[60px_1fr_60px] items-center gap-2 border-b-[2px] border-double border-stone-900 pb-2">
-              <div className="flex items-center justify-center h-12 w-12">
-                {school.logoL && <img src={school.logoL} alt="" className="max-h-12 max-w-12 object-contain" />}
-              </div>
-              <div>
-                <div className="text-[11px] uppercase font-bold text-stone-800">{school.yayasan}</div>
-                <div className="text-base font-bold text-stone-900 uppercase my-0.5">{school.nama}</div>
-                <div className="text-[10px] text-stone-600">
-                  NSM: {school.nsm} · NPSN: {school.npsn}
-                  <br />
-                  {school.alamat} {school.desa}, Kec. {school.kec}, Kab. {school.kab} – {school.prov}
-                </div>
-              </div>
-              <div className="flex items-center justify-center h-12 w-12">
-                {school.logoR && <img src={school.logoR} alt="" className="max-h-12 max-w-12 object-contain" />}
-              </div>
+        {/* Pengaturan Ukuran Isi Kop (Logo & Tulisan) */}
+        <div className="mt-6 pt-5 border-t border-stone-200 dark:border-stone-800 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
+                Pengaturan Ukuran Isi Kop Surat (Logo &amp; Tulisan)
+              </span>
+              <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                Sesuaikan ukuran logo kiri/kanan serta besar huruf yayasan, nama madrasah, dan alamat pada seluruh dokumen cetak &amp; PDF.
+              </span>
             </div>
+            <button
+              type="button"
+              onClick={() => onUpdateSchool({ ...school, kopConfig: { ...DEFAULT_KOP_CONFIG } })}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-xl transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Ukuran Kop</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40">
+            <div>
+              <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                <span>Logo Kiri</span>
+                <span className="tabular-nums">{kopConfig.logoLSize}px</span>
+              </div>
+              <input
+                type="range"
+                min={36}
+                max={120}
+                value={kopConfig.logoLSize}
+                onChange={(e) => updateKopConfig({ logoLSize: Number(e.target.value) })}
+                className="w-full accent-emerald-700 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                <span>Logo Kanan</span>
+                <span className="tabular-nums">{kopConfig.logoRSize}px</span>
+              </div>
+              <input
+                type="range"
+                min={36}
+                max={120}
+                value={kopConfig.logoRSize}
+                onChange={(e) => updateKopConfig({ logoRSize: Number(e.target.value) })}
+                className="w-full accent-emerald-700 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                <span>Teks Yayasan</span>
+                <span className="tabular-nums">{kopConfig.yayasanSize}px</span>
+              </div>
+              <input
+                type="range"
+                min={8}
+                max={22}
+                value={kopConfig.yayasanSize}
+                onChange={(e) => updateKopConfig({ yayasanSize: Number(e.target.value) })}
+                className="w-full accent-emerald-700 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                <span>Nama Madrasah</span>
+                <span className="tabular-nums">{kopConfig.namaSize}px</span>
+              </div>
+              <input
+                type="range"
+                min={14}
+                max={36}
+                value={kopConfig.namaSize}
+                onChange={(e) => updateKopConfig({ namaSize: Number(e.target.value) })}
+                className="w-full accent-emerald-700 cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
+                <span>Teks Alamat/NSM</span>
+                <span className="tabular-nums">{kopConfig.alamatSize}px</span>
+              </div>
+              <input
+                type="range"
+                min={8}
+                max={18}
+                value={kopConfig.alamatSize}
+                onChange={(e) => updateKopConfig({ alamatSize: Number(e.target.value) })}
+                className="w-full accent-emerald-700 cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Live Kop Surat Preview (Explicitly white paper) */}
+        <div className="mt-5">
+          <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider block mb-2">
+            Pratinjau Kop Surat (Skala Asli)
+          </span>
+          <div className="border border-stone-300 dark:border-stone-700 rounded-xl p-5 bg-white text-stone-900 font-doc overflow-x-auto">
+            <KopSuratHeader
+              school={school}
+              scale={1}
+              className="border-b-[2px] border-double border-stone-900 pb-3"
+            />
           </div>
         </div>
       </div>

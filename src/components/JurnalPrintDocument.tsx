@@ -2,6 +2,7 @@ import React from 'react';
 import { JournalEntry, SchoolInfo } from '../types';
 import { ROMAN_CLASS } from '../data/seedData';
 import { formatScore, mean } from '../utils/calculations';
+import { KopSuratHeader } from './KopSuratHeader';
 
 export type JurnalPeriodType = 'harian' | 'mingguan' | 'bulanan';
 
@@ -24,8 +25,6 @@ export const JurnalPrintDocument: React.FC<JurnalPrintDocumentProps> = ({
   filterDate,
   selectedStudentName
 }) => {
-  const addressLine = `${school.alamat}${school.desa ? ' ' + school.desa : ''}`;
-
   // Statistics
   const ziyadahCount = entries.filter((e) => e.tipe === 'ziyadah').length;
   const murojaahCount = entries.filter((e) => e.tipe === 'murojaah').length;
@@ -47,31 +46,7 @@ export const JurnalPrintDocument: React.FC<JurnalPrintDocumentProps> = ({
   return (
     <article className="print-page w-[210mm] mx-auto bg-white text-stone-900 p-8 sm:p-12 font-doc text-xs leading-normal box-border">
       {/* KOP SURAT RESMI */}
-      <div className="grid grid-cols-[70px_1fr_70px] items-center gap-3 text-center border-b border-stone-400 pb-3 mb-4">
-        <div className="flex items-center justify-center h-16 w-16">
-          {school.logoL && (
-            <img src={school.logoL} alt="Logo Madrasah" className="max-h-16 max-w-16 object-contain" />
-          )}
-        </div>
-        <div>
-          <div className="text-[11px] uppercase font-bold tracking-wider text-stone-600">
-            {school.yayasan}
-          </div>
-          <h2 className="text-xl font-bold tracking-tight text-stone-900 uppercase my-0.5">
-            {school.nama}
-          </h2>
-          <div className="text-[10px] text-stone-600 leading-tight">
-            NSM: {school.nsm} · NPSN: {school.npsn}
-            <br />
-            {addressLine}, Kec. {school.kec}, Kab. {school.kab} – {school.prov}
-          </div>
-        </div>
-        <div className="flex items-center justify-center h-16 w-16">
-          {school.logoR && (
-            <img src={school.logoR} alt="Logo Kemenag" className="max-h-16 max-w-16 object-contain" />
-          )}
-        </div>
-      </div>
+      <KopSuratHeader school={school} scale={0.88} />
 
       {/* JUDUL DOKUMEN */}
       <div className="text-center font-bold text-sm tracking-wider uppercase my-2.5 text-stone-900">

@@ -2,6 +2,7 @@ import React from 'react';
 import { Student, SchoolInfo, ClassTarget } from '../types';
 import { calculateClassStats, formatScore, getSurahAverage } from '../utils/calculations';
 import { ROMAN_CLASS } from '../data/seedData';
+import { KopSuratHeader } from './KopSuratHeader';
 
 interface NilaiInputClassPrintDocumentProps {
   students: Student[];
@@ -19,7 +20,6 @@ export const NilaiInputClassPrintDocument: React.FC<NilaiInputClassPrintDocument
   surahList
 }) => {
   const stats = calculateClassStats(students);
-  const addressLine = `${school.alamat}${school.desa ? ' ' + school.desa : ''}`;
 
   return (
     <article className="print-page w-[297mm] mx-auto bg-white text-stone-900 p-6 sm:p-8 font-doc text-[10px] leading-tight box-border">
@@ -38,29 +38,12 @@ export const NilaiInputClassPrintDocument: React.FC<NilaiInputClassPrintDocument
       `}</style>
 
       {/* KOP SURAT */}
-      <div className="grid grid-cols-[56px_1fr_56px] items-center gap-3 text-center border-b border-stone-400 pb-2 mb-2.5">
-        <div className="flex items-center justify-center h-13 w-13">
-          {school.logoL && (
-            <img src={school.logoL} alt="Logo" className="max-h-13 max-w-13 object-contain" />
-          )}
-        </div>
-        <div>
-          <div className="text-[9.5px] uppercase font-bold tracking-wider text-stone-600">
-            {school.yayasan}
-          </div>
-          <h2 className="text-base font-bold tracking-tight text-stone-900 uppercase my-0.5">
-            {school.nama}
-          </h2>
-          <div className="text-[8.5px] text-stone-600 leading-tight">
-            NSM: {school.nsm} · NPSN: {school.npsn} · {addressLine}, Kec. {school.kec}, Kab. {school.kab} – {school.prov}
-          </div>
-        </div>
-        <div className="flex items-center justify-center h-13 w-13">
-          {school.logoR && (
-            <img src={school.logoR} alt="Logo" className="max-h-13 max-w-13 object-contain" />
-          )}
-        </div>
-      </div>
+      <KopSuratHeader
+        school={school}
+        scale={0.75}
+        singleLineAddress
+        className="border-b border-stone-400 pb-2 mb-2.5"
+      />
 
       {/* JUDUL */}
       <div className="text-center my-1.5">

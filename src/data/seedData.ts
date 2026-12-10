@@ -99,6 +99,14 @@ export const DEFAULT_RAPORT_BG: NonNullable<AppState['school']['raportBg']> = {
   bgImageOpacity: 0.45
 };
 
+export const DEFAULT_KOP_CONFIG: NonNullable<AppState['school']['kopConfig']> = {
+  logoLSize: 76,
+  logoRSize: 76,
+  yayasanSize: 12,
+  namaSize: 22,
+  alamatSize: 11
+};
+
 export const SEED_DATA: AppState = {
   school: {
     nama: "MI SYURIYAH",
@@ -119,7 +127,8 @@ export const SEED_DATA: AppState = {
     logoR: DEFAULT_LOGO_MADRASAH,
     appIcon: '/assets/aistudio/file_000000002e208211b16049e870bcbdf4_12d9f934.png',
     favicon: '/assets/aistudio/file_000000002e208211b16049e870bcbdf4_12d9f934.png',
-    raportBg: { ...DEFAULT_RAPORT_BG }
+    raportBg: { ...DEFAULT_RAPORT_BG },
+    kopConfig: { ...DEFAULT_KOP_CONFIG }
   },
   classes: {
     "1": [

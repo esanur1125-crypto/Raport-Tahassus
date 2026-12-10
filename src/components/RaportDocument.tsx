@@ -3,6 +3,7 @@ import { Student, SchoolInfo, ClassTarget } from '../types';
 import { calculateStudent, formatScore, getPredikat, getSurahAverage, checkTargetAchievement } from '../utils/calculations';
 import { ROMAN_CLASS, PREDICATE_COMMENTS } from '../data/seedData';
 import { PAPER_DIMENSIONS, RaportWatermarkLayer, resolveRaportBg } from './RaportWatermarkLayer';
+import { KopSuratHeader } from './KopSuratHeader';
 
 interface RaportDocumentProps {
   student: Student;
@@ -59,7 +60,6 @@ export const RaportDocument: React.FC<RaportDocumentProps> = ({
     });
   };
 
-  const addressLine = `${school.alamat}${school.desa ? ' ' + school.desa : ''}`;
   const comment = calc.g ? PREDICATE_COMMENTS[calc.g] : '–';
 
   return (
@@ -81,56 +81,11 @@ export const RaportDocument: React.FC<RaportDocumentProps> = ({
 
       <div className="relative z-10 flex-1 flex flex-col">
         {/* KOP SURAT */}
-        <div className="grid grid-cols-[80px_1fr_80px] items-center gap-3 text-center border-b border-stone-400 pb-3 mb-4">
-          {/* Logo Kiri */}
-          <div className="flex items-center justify-center h-20 w-20">
-            {school.logoL ? (
-              <img
-                src={school.logoL}
-                alt="Logo Madrasah"
-                className="max-h-20 max-w-20 object-contain"
-              />
-            ) : (
-              <div className="w-16 h-16 border border-dashed border-stone-300 rounded flex items-center justify-center text-xs text-stone-400">
-                Logo
-              </div>
-            )}
-          </div>
-
-          {/* Identitas Madrasah */}
-          <div>
-            <div className="text-xs uppercase font-semibold tracking-wider text-stone-600">
-              {school.yayasan}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 uppercase my-0.5">
-              {school.nama}
-            </h2>
-            <div className="text-xs text-stone-600 leading-tight">
-              NSM: {school.nsm} · NPSN: {school.npsn}
-              <br />
-              {addressLine}, Kec. {school.kec}, Kab. {school.kab} – {school.prov}
-            </div>
-          </div>
-
-          {/* Logo Kanan */}
-          <div className="flex items-center justify-center h-20 w-20">
-            {school.logoR ? (
-              <img
-                src={school.logoR}
-                alt="Logo Kemenag"
-                className="max-h-20 max-w-20 object-contain"
-              />
-            ) : (
-              <div className="w-16 h-16 border border-dashed border-stone-300 rounded flex items-center justify-center text-xs text-stone-400">
-                Logo
-              </div>
-            )}
-          </div>
-        </div>
+        <KopSuratHeader school={school} scale={1} showPlaceholder />
 
         {/* JUDUL RAPORT */}
         <div className="text-center font-bold text-base tracking-widest uppercase my-3 text-stone-900">
-          CAPAIAN BELAJAR
+          CAPAIAN HASIL BELAJAR
         </div>
 
         {/* IDENTITAS SISWA */}

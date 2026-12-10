@@ -24,6 +24,14 @@ export interface RaportBackgroundConfig {
   bgImageOpacity: number;
 }
 
+export interface KopSuratConfig {
+  logoLSize: number;
+  logoRSize: number;
+  yayasanSize: number;
+  namaSize: number;
+  alamatSize: number;
+}
+
 export interface SchoolInfo {
   nama: string;
   npsn: string;
@@ -44,6 +52,7 @@ export interface SchoolInfo {
   appIcon?: string;
   favicon?: string;
   raportBg?: RaportBackgroundConfig;
+  kopConfig?: KopSuratConfig;
 }
 
 export type ScoreTuple = [number | null, number | null, number | null]; // [Tajwid, Makhroj, Kelancaran]

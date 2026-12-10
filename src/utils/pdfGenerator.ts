@@ -2,6 +2,7 @@ import { Student, SchoolInfo, ClassTarget } from '../types';
 import { calculateStudent, formatScore, getPredikat, getSurahAverage, checkTargetAchievement } from './calculations';
 import { ROMAN_CLASS, PREDICATE_COMMENTS, DEFAULT_RAPORT_BG, DEFAULT_RAPORT_BG_IMAGE } from '../data/seedData';
 import { PAPER_DIMENSIONS } from '../components/RaportWatermarkLayer';
+import { resolveKopConfig } from '../components/KopSuratHeader';
 
 const WR = [250, 333, 408, 500, 500, 833, 778, 180, 333, 333, 500, 564, 250, 333, 250, 278]
   .concat(Array(10).fill(500), [278, 278, 564, 564, 564, 444, 921],
@@ -358,21 +359,36 @@ function drawPage(
   const CX = pageWmm / 2;
   const W = 174;
   const k = calculateStudent(st);
+  const kop = resolveKopConfig(sc);
   let y = 14;
 
-  IMG('logoL', X0, y, 22);
-  IMG('logoR', X0 + W - 22, y, 22);
+  const logoLmm = Math.max(10, Math.min(34, (kop.logoLSize / 76) * 22));
+  const logoRmm = Math.max(10, Math.min(34, (kop.logoRSize / 76) * 22));
+  const yayasanPt = Math.max(6.5, Math.min(18, (kop.yayasanSize / 12) * 9.5));
+  const namaPt = Math.max(10, Math.min(26, (kop.namaSize / 22) * 15));
+  const alamatPt = Math.max(6, Math.min(14, (kop.alamatSize / 11) * 8.5));
 
-  T(sc.yayasan, CX, y + 5, { b: 1, s: 9.5, a: 'center' });
-  T(sc.nama, CX, y + 11.5, { b: 1, s: 15, a: 'center' });
-  T(`${sc.alamat}${sc.desa ? ' ' + sc.desa : ''}`, CX, y + 16.5, { s: 8.5, g: 0.3, a: 'center' });
-  T(`Kecamatan ${sc.kec}, Kabupaten ${sc.kab} – ${sc.prov}`, CX, y + 20.5, { s: 8.5, g: 0.3, a: 'center' });
+  const yYayasan = y + Math.max(4.5, yayasanPt * 0.48);
+  const yNama = yYayasan + Math.max(5.5, namaPt * 0.44);
+  const yAlamat1 = yNama + Math.max(4.5, alamatPt * 0.56);
+  const yAlamat2 = yAlamat1 + Math.max(3.6, alamatPt * 0.47);
+  const textBlockH = yAlamat2 - y + 2;
+  const headerH = Math.max(logoLmm, logoRmm, textBlockH, 23);
 
-  y += 25;
+  IMG('logoL', X0, y + (headerH - logoLmm) / 2, logoLmm);
+  IMG('logoR', X0 + W - logoRmm, y + (headerH - logoRmm) / 2, logoRmm);
+
+  const textOffsetY = Math.max(0, (headerH - textBlockH) / 2);
+  T(sc.yayasan, CX, yYayasan + textOffsetY, { b: 1, s: yayasanPt, a: 'center' });
+  T(sc.nama, CX, yNama + textOffsetY, { b: 1, s: namaPt, a: 'center' });
+  T(`${sc.alamat}${sc.desa ? ' ' + sc.desa : ''}`, CX, yAlamat1 + textOffsetY, { s: alamatPt, g: 0.3, a: 'center' });
+  T(`Kecamatan ${sc.kec}, Kabupaten ${sc.kab} – ${sc.prov}`, CX, yAlamat2 + textOffsetY, { s: alamatPt, g: 0.3, a: 'center' });
+
+  y += headerH + 3;
   LN(X0, y, X0 + W, y, 0.7);
 
   y += 9;
-  T('CAPAIAN BELAJAR', CX, y, { b: 1, s: 12, a: 'center' });
+  T('CAPAIAN HASIL BELAJAR', CX, y, { b: 1, s: 12, a: 'center' });
   y += 8;
 
   const id = (l: string, v: string, x: number, yy: number) => {

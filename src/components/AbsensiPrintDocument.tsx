@@ -2,6 +2,7 @@ import React from 'react';
 import { Student, SchoolInfo, AttendanceDay, AttendanceStatus } from '../types';
 import { ROMAN_CLASS } from '../data/seedData';
 import { formatIndoDate } from '../utils/dateUtils';
+import { KopSuratHeader } from './KopSuratHeader';
 
 interface AbsensiPrintDocumentProps {
   students: Student[];
@@ -16,8 +17,6 @@ export const AbsensiPrintDocument: React.FC<AbsensiPrintDocumentProps> = ({
   className,
   attendanceDay
 }) => {
-  const addressLine = `${school.alamat}${school.desa ? ' ' + school.desa : ''}`;
-
   let hadirCount = 0;
   let izinCount = 0;
   let sakitCount = 0;
@@ -39,31 +38,7 @@ export const AbsensiPrintDocument: React.FC<AbsensiPrintDocumentProps> = ({
   return (
     <article className="print-page w-[210mm] mx-auto bg-white text-stone-900 p-8 sm:p-12 font-doc text-xs leading-normal box-border">
       {/* KOP SURAT */}
-      <div className="grid grid-cols-[70px_1fr_70px] items-center gap-3 text-center border-b border-stone-400 pb-3 mb-4">
-        <div className="flex items-center justify-center h-16 w-16">
-          {school.logoL && (
-            <img src={school.logoL} alt="Logo" className="max-h-16 max-w-16 object-contain" />
-          )}
-        </div>
-        <div>
-          <div className="text-[11px] uppercase font-bold tracking-wider text-stone-600">
-            {school.yayasan}
-          </div>
-          <h2 className="text-xl font-bold tracking-tight text-stone-900 uppercase my-0.5">
-            {school.nama}
-          </h2>
-          <div className="text-[10px] text-stone-600 leading-tight">
-            NSM: {school.nsm} · NPSN: {school.npsn}
-            <br />
-            {addressLine}, Kec. {school.kec}, Kab. {school.kab} – {school.prov}
-          </div>
-        </div>
-        <div className="flex items-center justify-center h-16 w-16">
-          {school.logoR && (
-            <img src={school.logoR} alt="Logo" className="max-h-16 max-w-16 object-contain" />
-          )}
-        </div>
-      </div>
+      <KopSuratHeader school={school} scale={0.88} />
 
       {/* JUDUL */}
       <div className="text-center font-bold text-sm tracking-wider uppercase my-2.5 text-stone-900">
