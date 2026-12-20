@@ -15,6 +15,7 @@ interface NilaiViewProps {
   onPrintNilaiInputClass?: () => void;
   onPrintNilaiInputStudent?: () => void;
   onSaveNilaiDoc?: (student: Student) => void;
+  onSaveNilaiClassDoc?: () => void;
 }
 
 export const NilaiView: React.FC<NilaiViewProps> = ({
@@ -27,7 +28,8 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
   onUpdateStudent,
   onPrintNilaiInputClass,
   onPrintNilaiInputStudent,
-  onSaveNilaiDoc
+  onSaveNilaiDoc,
+  onSaveNilaiClassDoc
 }) => {
   const [quickScoreVal, setQuickScoreVal] = useState<number>(80);
   const [showBatchModal, setShowBatchModal] = useState(false);
@@ -234,7 +236,24 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
               </button>
             )}
 
-            {/* Simpan Nilai ke Dokumen */}
+            {/* Simpan Input Nilai Per Kelas ke Dokumen */}
+            {onSaveNilaiClassDoc && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveNilaiClassDoc();
+                  setSaveToast(`Arsip input nilai seluruh Kelas ${activeClass} (${students.length} siswa) berhasil disimpan ke menu Dokumen.`);
+                  setTimeout(() => setSaveToast(null), 3500);
+                }}
+                className="py-2 px-3 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                title="Simpan matrix input nilai seluruh siswa kelas ini ke menu Dokumen"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" />
+                <span>Simpan Per Kelas</span>
+              </button>
+            )}
+
+            {/* Simpan Nilai Per Siswa ke Dokumen */}
             {onSaveNilaiDoc && (
               <button
                 type="button"
@@ -243,11 +262,11 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
                   setSaveToast(`Arsip nilai ${student.nama} berhasil disimpan ke menu Dokumen.`);
                   setTimeout(() => setSaveToast(null), 3000);
                 }}
-                className="py-2 px-3 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                className="py-2 px-3 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-700 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
                 title="Simpan arsip nilai siswa ini ke menu Dokumen"
               >
                 <BookmarkPlus className="w-3.5 h-3.5" />
-                <span>Simpan Nilai</span>
+                <span>Simpan Per Siswa</span>
               </button>
             )}
           </div>

@@ -4,6 +4,7 @@ import { calculateStudent, calculateClassStats, formatScore, getPredikatBadgeCla
 import { ROMAN_CLASS } from '../data/seedData';
 import { RaportDocument } from './RaportDocument';
 import { NilaiInputStudentPrintDocument } from './NilaiInputStudentPrintDocument';
+import { NilaiInputClassPrintDocument } from './NilaiInputClassPrintDocument';
 import { RekapNilaiPrintDocument } from './RekapNilaiPrintDocument';
 import { generateAndDownloadPdf } from '../utils/pdfGenerator';
 import {
@@ -75,7 +76,10 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
   };
 
   const raportCount = useMemo(() => documents.filter((d) => d.type === 'raport').length, [documents]);
-  const nilaiCount = useMemo(() => documents.filter((d) => d.type === 'nilai').length, [documents]);
+  const nilaiCount = useMemo(
+    () => documents.filter((d) => d.type === 'nilai' || d.type === 'nilai-kelas').length,
+    [documents]
+  );
   const rekapCount = useMemo(() => documents.filter((d) => d.type === 'rekap-kelas').length, [documents]);
 
   const filteredDocs = useMemo(() => {
@@ -116,6 +120,28 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
     };
     onSaveDocument(doc);
     showToast(`Rekap Nilai Kelas ${activeClass} berhasil disimpan ke Dokumen.`);
+  };
+
+  const handleQuickSaveClassNilai = () => {
+    if (!students.length) return;
+    const stats = calculateClassStats(students);
+    const doc: SavedDocument = {
+      id: `doc_nilai_kelas_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: 'nilai-kelas',
+      title: `Input Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${school.semester}`,
+      createdAt: new Date().toISOString(),
+      className: activeClass,
+      semester: school.semester,
+      tahun: school.tahun,
+      studentCount: students.length,
+      classAvg: stats.avg,
+      studentsSnapshot: JSON.parse(JSON.stringify(students)),
+      schoolSnapshot: JSON.parse(JSON.stringify(school)),
+      targetSnapshot: target ? JSON.parse(JSON.stringify(target)) : undefined,
+      surahListSnapshot: [...surahList]
+    };
+    onSaveDocument(doc);
+    showToast(`Input Nilai Kelas ${activeClass} (${students.length} siswa) berhasil disimpan ke Dokumen.`);
   };
 
   const handleQuickSaveClassRaports = () => {
@@ -202,6 +228,14 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
         </span>
       );
     }
+    if (type === 'nilai-kelas') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+          <PenLine className="w-3 h-3" />
+          Nilai Kelas
+        </span>
+      );
+    }
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
         <LayoutGrid className="w-3 h-3" />
@@ -229,6 +263,16 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={!students.length}
+            onClick={handleQuickSaveClassNilai}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <BookmarkPlus className="w-3.5 h-3.5" />
+            <span>Simpan Nilai Kelas {activeClass}</span>
+          </button>
+
           <button
             type="button"
             disabled={!students.length}
@@ -278,7 +322,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
         </div>
         <div className="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200 dark:border-stone-800 shadow-xs">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-            Arsip Nilai Siswa
+            Arsip Nilai
           </div>
           <div className="text-2xl font-display font-bold text-stone-900 dark:text-stone-100 mt-1 tabular-nums">
             {nilaiCount}
@@ -302,6 +346,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
               { id: 'all', label: 'Semua' },
               { id: 'raport', label: 'Raport' },
               { id: 'nilai', label: 'Nilai Siswa' },
+              { id: 'nilai-kelas', label: 'Nilai Kelas' },
               { id: 'rekap-kelas', label: 'Rekap Kelas' }
             ] as const
           ).map((tab) => (
@@ -385,6 +430,8 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
                       <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                         {doc.type === 'rekap-kelas'
                           ? `${doc.studentCount || 0} siswa terdaftar`
+                          : doc.type === 'nilai-kelas'
+                          ? `${doc.studentCount || 0} siswa · Matrix 37 surat`
                           : `NISN: ${doc.nisn || '–'} · ${doc.surahCount ?? 0} surat dinilai`}
                       </div>
                     </td>
@@ -398,7 +445,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
                       </div>
                     </td>
                     <td className="py-3 px-3 text-center whitespace-nowrap">
-                      {doc.type === 'rekap-kelas' ? (
+                      {doc.type === 'rekap-kelas' || doc.type === 'nilai-kelas' ? (
                         <span className="font-bold tabular-nums text-stone-800 dark:text-stone-100">
                           Rata2 {formatScore(doc.classAvg ?? null)}
                         </span>
@@ -534,7 +581,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
 
             {/* Modal Document Viewport */}
             <div className="flex-1 overflow-auto bg-stone-100 dark:bg-stone-950 p-4 sm:p-6">
-              <div className="min-w-[760px] flex justify-center">
+              <div className={previewDoc.type === 'nilai-kelas' ? 'min-w-[1120px] flex justify-center' : 'min-w-[760px] flex justify-center'}>
                 {previewDoc.type === 'raport' && previewDoc.studentSnapshot && (
                   <RaportDocument
                     student={previewDoc.studentSnapshot}
@@ -551,6 +598,15 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
                     className={previewDoc.className}
                     surahList={previewDoc.surahListSnapshot}
                     target={previewDoc.targetSnapshot}
+                  />
+                )}
+                {previewDoc.type === 'nilai-kelas' && previewDoc.studentsSnapshot && (
+                  <NilaiInputClassPrintDocument
+                    students={previewDoc.studentsSnapshot}
+                    school={previewDoc.schoolSnapshot}
+                    className={previewDoc.className}
+                    target={previewDoc.targetSnapshot}
+                    surahList={previewDoc.surahListSnapshot}
                   />
                 )}
                 {previewDoc.type === 'rekap-kelas' && previewDoc.studentsSnapshot && (

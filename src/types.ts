@@ -104,7 +104,7 @@ export interface ClassTarget {
   keterangan?: string;
 }
 
-export type SavedDocumentType = 'nilai' | 'raport' | 'rekap-kelas';
+export type SavedDocumentType = 'nilai' | 'nilai-kelas' | 'raport' | 'rekap-kelas';
 
 export interface SavedDocument {
   id: string;

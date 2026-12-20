@@ -41,6 +41,7 @@ type PrintType =
   | 'absensi-bulanan'
   | 'saved-raport'
   | 'saved-nilai'
+  | 'saved-nilai-kelas'
   | 'saved-rekap';
 
 export default function App() {
@@ -474,6 +475,8 @@ export default function App() {
       setPrintType('saved-raport');
     } else if (doc.type === 'nilai') {
       setPrintType('saved-nilai');
+    } else if (doc.type === 'nilai-kelas') {
+      setPrintType('saved-nilai-kelas');
     } else {
       setPrintType('saved-rekap');
     }
@@ -499,6 +502,27 @@ export default function App() {
       predikat: calc.g,
       surahCount: calc.n,
       studentSnapshot: JSON.parse(JSON.stringify(student)),
+      schoolSnapshot: JSON.parse(JSON.stringify(state.school)),
+      targetSnapshot: activeClassTarget ? JSON.parse(JSON.stringify(activeClassTarget)) : undefined,
+      surahListSnapshot: [...state.surah]
+    };
+    handleSaveDocument(doc);
+  };
+
+  const handleSaveNilaiClassDoc = () => {
+    if (!currentClassStudents.length) return;
+    const stats = calculateClassStats(currentClassStudents);
+    const doc: SavedDocument = {
+      id: `doc_nilai_kelas_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: 'nilai-kelas',
+      title: `Input Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${state.school.semester}`,
+      createdAt: new Date().toISOString(),
+      className: activeClass,
+      semester: state.school.semester,
+      tahun: state.school.tahun,
+      studentCount: currentClassStudents.length,
+      classAvg: stats.avg,
+      studentsSnapshot: JSON.parse(JSON.stringify(currentClassStudents)),
       schoolSnapshot: JSON.parse(JSON.stringify(state.school)),
       targetSnapshot: activeClassTarget ? JSON.parse(JSON.stringify(activeClassTarget)) : undefined,
       surahListSnapshot: [...state.surah]
@@ -743,6 +767,7 @@ export default function App() {
             onPrintNilaiInputClass={handlePrintNilaiInputClass}
             onPrintNilaiInputStudent={handlePrintNilaiInputStudent}
             onSaveNilaiDoc={handleSaveNilaiDoc}
+            onSaveNilaiClassDoc={handleSaveNilaiClassDoc}
           />
         )}
 
@@ -959,6 +984,16 @@ export default function App() {
             className={savedPrintDoc.className}
             surahList={savedPrintDoc.surahListSnapshot}
             target={savedPrintDoc.targetSnapshot}
+          />
+        )}
+
+        {printType === 'saved-nilai-kelas' && savedPrintDoc?.studentsSnapshot && (
+          <NilaiInputClassPrintDocument
+            students={savedPrintDoc.studentsSnapshot}
+            school={savedPrintDoc.schoolSnapshot}
+            className={savedPrintDoc.className}
+            target={savedPrintDoc.targetSnapshot}
+            surahList={savedPrintDoc.surahListSnapshot}
           />
         )}
 
