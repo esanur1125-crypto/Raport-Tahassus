@@ -2,6 +2,7 @@ import React from 'react';
 import { SchoolInfo } from '../types';
 import { Check, Menu, PanelLeftOpen, PanelLeftClose, Sun, Moon } from 'lucide-react';
 import { NAV_ITEMS } from './Sidebar';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   school: SchoolInfo;
@@ -52,6 +53,11 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <div className="flex items-center gap-2 text-sm min-w-0">
+            <img
+              src={school.appIcon && school.appIcon.startsWith('data:') ? school.appIcon : '/pwa-192x192.png'}
+              alt="Ikon Aplikasi"
+              className={`w-7 h-7 object-contain shrink-0 ${isSidebarOpen ? 'lg:hidden' : ''}`}
+            />
             <span className="font-display font-bold text-stone-900 dark:text-stone-100 whitespace-nowrap hidden sm:inline">
               {school.nama}
             </span>
@@ -82,6 +88,8 @@ export const Header: React.FC<HeaderProps> = ({
             <Check className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Tersimpan</span>
           </div>
+
+          <PWAInstallButton variant="header" />
 
           <button
             type="button"

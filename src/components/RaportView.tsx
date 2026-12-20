@@ -11,7 +11,8 @@ import {
   Layers,
   FileCheck,
   SlidersHorizontal,
-  FileText
+  FileText,
+  BookmarkPlus
 } from 'lucide-react';
 
 interface RaportViewProps {
@@ -26,6 +27,8 @@ interface RaportViewProps {
   onTriggerSinglePrint?: () => void;
   onUpdateSchool?: (updated: SchoolInfo) => void;
   onOpenSettings?: () => void;
+  onSaveRaportDoc?: (student: Student) => void;
+  onSaveClassRaportsDoc?: (students: Student[]) => void;
 }
 
 export const RaportView: React.FC<RaportViewProps> = ({
@@ -39,7 +42,9 @@ export const RaportView: React.FC<RaportViewProps> = ({
   onTriggerBatchPrint,
   onTriggerSinglePrint,
   onUpdateSchool,
-  onOpenSettings
+  onOpenSettings,
+  onSaveRaportDoc,
+  onSaveClassRaportsDoc
 }) => {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -213,6 +218,40 @@ export const RaportView: React.FC<RaportViewProps> = ({
               <FileCheck className="w-4 h-4" />
               <span>Unduh PDF Kelas</span>
             </button>
+
+            {/* Save Single Raport to Dokumen */}
+            {onSaveRaportDoc && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveRaportDoc(currentStudent);
+                  setStatusMessage(`Raport ${currentStudent.nama} berhasil disimpan ke menu Dokumen.`);
+                  setTimeout(() => setStatusMessage(null), 3000);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer shadow-2xs"
+                title="Simpan arsip raport siswa ini ke menu Dokumen"
+              >
+                <BookmarkPlus className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span>Simpan Raport</span>
+              </button>
+            )}
+
+            {/* Save All Class Raports to Dokumen */}
+            {onSaveClassRaportsDoc && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveClassRaportsDoc(students);
+                  setStatusMessage(`${students.length} raport siswa Kelas ${activeClass} berhasil disimpan ke menu Dokumen.`);
+                  setTimeout(() => setStatusMessage(null), 3500);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-stone-700 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer shadow-2xs"
+                title="Simpan arsip raport seluruh siswa kelas ini ke menu Dokumen"
+              >
+                <BookmarkPlus className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span>Simpan Semua</span>
+              </button>
+            )}
           </div>
         </div>
 

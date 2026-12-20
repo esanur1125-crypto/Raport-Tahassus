@@ -79,7 +79,8 @@ export function loadAppState(): AppState {
           surah: parsed.surah,
           journal: Array.isArray(parsed.journal) ? parsed.journal : SEED_DATA.journal,
           attendance: Array.isArray(parsed.attendance) ? parsed.attendance : SEED_DATA.attendance,
-          targets: resolvedTargets
+          targets: resolvedTargets,
+          documents: Array.isArray(parsed.documents) ? parsed.documents : []
         };
       }
     }
@@ -109,6 +110,29 @@ export function saveAppState(state: AppState): void {
       if (slimState.school.raportBg?.bgImage && slimState.school.raportBg.bgImage.length > 300000) {
         slimState.school.raportBg.bgImage = DEFAULT_RAPORT_BG.bgImage;
       }
+      if (Array.isArray(slimState.documents)) {
+        slimState.documents = slimState.documents.map((doc) => ({
+          ...doc,
+          schoolSnapshot: {
+            ...doc.schoolSnapshot,
+            appIcon: undefined,
+            favicon: undefined,
+            raportBg: doc.schoolSnapshot.raportBg
+              ? {
+                  ...doc.schoolSnapshot.raportBg,
+                  bgImage:
+                    doc.schoolSnapshot.raportBg.bgImage && doc.schoolSnapshot.raportBg.bgImage.length > 100000
+                      ? DEFAULT_RAPORT_BG.bgImage
+                      : doc.schoolSnapshot.raportBg.bgImage,
+                  logoSrc:
+                    doc.schoolSnapshot.raportBg.logoSrc && doc.schoolSnapshot.raportBg.logoSrc.length > 50000
+                      ? ''
+                      : doc.schoolSnapshot.raportBg.logoSrc
+                }
+              : undefined
+          }
+        }));
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
     } else {
       localStorage.setItem(STORAGE_KEY, json);
@@ -124,6 +148,21 @@ export function saveAppState(state: AppState): void {
       if (slimState.school.raportBg) {
         slimState.school.raportBg.bgImage = DEFAULT_RAPORT_BG.bgImage;
         slimState.school.raportBg.logoSrc = '';
+      }
+      if (Array.isArray(slimState.documents)) {
+        slimState.documents = slimState.documents.map((doc) => ({
+          ...doc,
+          schoolSnapshot: {
+            ...doc.schoolSnapshot,
+            logoL: '',
+            logoR: '',
+            appIcon: '',
+            favicon: '',
+            raportBg: doc.schoolSnapshot.raportBg
+              ? { ...doc.schoolSnapshot.raportBg, bgImage: DEFAULT_RAPORT_BG.bgImage, logoSrc: '' }
+              : undefined
+          }
+        }));
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
     } catch (e) {

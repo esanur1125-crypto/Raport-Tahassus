@@ -10,6 +10,7 @@ import {
 } from '../data/seedData';
 import { PAPER_DIMENSIONS, RaportWatermarkLayer, resolveRaportBg } from './RaportWatermarkLayer';
 import { KopSuratHeader, resolveKopConfig } from './KopSuratHeader';
+import { PWAInstallButton } from './PWAInstallButton';
 import { downloadJsonBackup } from '../utils/storage';
 import { getSurahTargetCount } from '../utils/calculations';
 import { googleSignIn, initAuth, getAccessToken } from '../utils/googleAuth';
@@ -1296,12 +1297,12 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           {/* App Icon Upload */}
           <div className="flex items-start gap-4 p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
-            <div className="w-16 h-16 rounded-xl bg-white border border-stone-300 dark:border-stone-700 flex items-center justify-center p-2 shrink-0 overflow-hidden shadow-2xs">
-              {school.appIcon ? (
-                <img src={school.appIcon} alt="App Icon" className="max-h-full max-w-full object-contain rounded-lg" />
-              ) : (
-                <span className="text-[10px] text-stone-400 text-center">Ikon App</span>
-              )}
+            <div className="w-16 h-16 rounded-xl bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 flex items-center justify-center p-1.5 shrink-0 overflow-hidden shadow-2xs">
+              <img
+                src={school.appIcon && school.appIcon.startsWith('data:') ? school.appIcon : '/pwa-192x192.png'}
+                alt="App Icon"
+                className="max-h-full max-w-full object-contain"
+              />
             </div>
             <div className="space-y-2">
               <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">Ikon Aplikasi (Home Screen)</span>
@@ -1320,13 +1321,13 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
                 >
                   Unggah Ikon
                 </button>
-                {school.appIcon && (
+                {school.appIcon && school.appIcon.startsWith('data:') && (
                   <button
                     type="button"
-                    onClick={() => onUpdateSchool({ ...school, appIcon: '' })}
-                    className="px-2 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 rounded-lg cursor-pointer"
+                    onClick={() => onUpdateSchool({ ...school, appIcon: '/pwa-512x512.png' })}
+                    className="px-2 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
                   >
-                    Hapus
+                    Pakai Bawaan
                   </button>
                 )}
               </div>
@@ -1335,12 +1336,12 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
 
           {/* Favicon Upload */}
           <div className="flex items-start gap-4 p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40">
-            <div className="w-16 h-16 rounded-xl bg-white border border-stone-300 dark:border-stone-700 flex items-center justify-center p-2 shrink-0 overflow-hidden shadow-2xs">
-              {school.favicon ? (
-                <img src={school.favicon} alt="Favicon" className="max-h-full max-w-full object-contain rounded" />
-              ) : (
-                <span className="text-[10px] text-stone-400 text-center">Favicon</span>
-              )}
+            <div className="w-16 h-16 rounded-xl bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 flex items-center justify-center p-2 shrink-0 overflow-hidden shadow-2xs">
+              <img
+                src={school.favicon && school.favicon.startsWith('data:') ? school.favicon : '/favicon.png'}
+                alt="Favicon"
+                className="max-h-full max-w-full object-contain"
+              />
             </div>
             <div className="space-y-2">
               <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">Favicon (Tab Browser)</span>
@@ -1359,13 +1360,13 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
                 >
                   Unggah Favicon
                 </button>
-                {school.favicon && (
+                {school.favicon && school.favicon.startsWith('data:') && (
                   <button
                     type="button"
-                    onClick={() => onUpdateSchool({ ...school, favicon: '' })}
-                    className="px-2 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 rounded-lg cursor-pointer"
+                    onClick={() => onUpdateSchool({ ...school, favicon: '/favicon.png' })}
+                    className="px-2 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
                   >
-                    Hapus
+                    Pakai Bawaan
                   </button>
                 )}
               </div>
@@ -1383,14 +1384,7 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
               Jalankan aplikasi secara offline seperti aplikasi desktop/mobile asli tanpa perlu koneksi browser.
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleInstallClick}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap"
-          >
-            <Download className="w-4 h-4" />
-            <span>{isInstalled ? 'Aplikasi Sudah Terpasang' : 'Unduh / Install Aplikasi'}</span>
-          </button>
+          <PWAInstallButton variant="full" />
         </div>
       </div>
 

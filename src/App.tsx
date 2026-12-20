@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { AppState, Student, SchoolInfo, JournalEntry, AttendanceDay, ClassTarget } from './types';
+import { AppState, Student, SchoolInfo, JournalEntry, AttendanceDay, ClassTarget, SavedDocument } from './types';
 import { loadAppState, saveAppState, ParsedImportStudent } from './utils/storage';
-import { SEED_DATA, DEFAULT_CLASS_TARGETS } from './data/seedData';
+import { calculateStudent, calculateClassStats } from './utils/calculations';
+import { SEED_DATA, DEFAULT_CLASS_TARGETS, ROMAN_CLASS } from './data/seedData';
 import { initAuth, googleSignIn, logout } from './utils/googleAuth';
 import { loadUserStateFromCloud, saveUserStateToCloud } from './utils/cloudStorage';
 import { Header } from './components/Header';
@@ -12,7 +13,9 @@ import { JurnalView } from './components/JurnalView';
 import { AbsensiView } from './components/AbsensiView';
 import { SiswaView } from './components/SiswaView';
 import { RaportView } from './components/RaportView';
+import { DokumenView } from './components/DokumenView';
 import { SetelanView } from './components/SetelanView';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { RaportDocument } from './components/RaportDocument';
 import { LegerPrintDocument } from './components/LegerPrintDocument';
 import { RekapNilaiPrintDocument } from './components/RekapNilaiPrintDocument';
@@ -35,7 +38,10 @@ type PrintType =
   | 'jurnal'
   | 'absensi-harian'
   | 'absensi-mingguan'
-  | 'absensi-bulanan';
+  | 'absensi-bulanan'
+  | 'saved-raport'
+  | 'saved-nilai'
+  | 'saved-rekap';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
@@ -95,15 +101,15 @@ export default function App() {
     }
   }, [theme]);
 
-  // Sync custom favicon & app icon / manifest
+  // Sync custom favicon only when user uploaded a data URL (keep static manifest.webmanifest & PNG icons for PWA installability)
   useEffect(() => {
     const iconToUse = state.school.favicon || state.school.appIcon;
-    if (iconToUse) {
+    if (iconToUse && iconToUse.startsWith('data:')) {
       let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
       if (!link) {
         link = document.createElement('link');
-        link.type = 'image/x-icon';
-        link.rel = 'shortcut icon';
+        link.type = 'image/png';
+        link.rel = 'icon';
         document.getElementsByTagName('head')[0].appendChild(link);
       }
       link.href = iconToUse;
@@ -115,39 +121,12 @@ export default function App() {
         document.getElementsByTagName('head')[0].appendChild(appleLink);
       }
       appleLink.href = iconToUse;
-
-      const manifestData = {
-        name: state.school.nama || "Aplikasi Raport & Jurnal Tahassus Al-Qur'an",
-        short_name: "Raport Tahassus",
-        description: "Aplikasi Pengelolaan Nilai Raport, Jurnal Mutaba'ah, dan Absensi Tahassus Al-Qur'an",
-        start_url: "/",
-        display: "standalone",
-        background_color: "#09090b",
-        theme_color: "#065f46",
-        icons: [
-          {
-            src: iconToUse,
-            sizes: "192x192 512x512",
-            type: "image/png",
-            purpose: "any maskable"
-          }
-        ]
-      };
-      const stringManifest = JSON.stringify(manifestData);
-      const blob = new Blob([stringManifest], { type: 'application/json' });
-      const manifestURL = URL.createObjectURL(blob);
-      let manifestTag = document.querySelector('link[rel="manifest"]');
-      if (!manifestTag) {
-        manifestTag = document.createElement('link');
-        manifestTag.setAttribute('rel', 'manifest');
-        document.head.appendChild(manifestTag);
-      }
-      manifestTag.setAttribute('href', manifestURL);
     }
-  }, [state.school.favicon, state.school.appIcon, state.school.nama]);
+  }, [state.school.favicon, state.school.appIcon]);
 
   // Print states
   const [printType, setPrintType] = useState<PrintType>('raport-single');
+  const [savedPrintDoc, setSavedPrintDoc] = useState<SavedDocument | null>(null);
   const [jurnalPrintConfig, setJurnalPrintConfig] = useState<JurnalPrintConfig>({
     entries: [],
     periodType: 'harian',
@@ -217,6 +196,7 @@ export default function App() {
   useEffect(() => {
     const handleAfterPrint = () => {
       setPrintType('raport-single');
+      setSavedPrintDoc(null);
     };
     window.addEventListener('afterprint', handleAfterPrint);
     return () => window.removeEventListener('afterprint', handleAfterPrint);
@@ -466,6 +446,142 @@ export default function App() {
     }, 150);
   };
 
+  // Saved Document Archive handlers
+  const handleSaveDocument = (doc: SavedDocument) => {
+    setState((prev) => ({
+      ...prev,
+      documents: [doc, ...(prev.documents || [])]
+    }));
+  };
+
+  const handleSaveDocumentsBatch = (docs: SavedDocument[]) => {
+    setState((prev) => ({
+      ...prev,
+      documents: [...docs, ...(prev.documents || [])]
+    }));
+  };
+
+  const handleDeleteDocument = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      documents: (prev.documents || []).filter((d) => d.id !== id)
+    }));
+  };
+
+  const handlePrintSavedDocument = (doc: SavedDocument) => {
+    setSavedPrintDoc(doc);
+    if (doc.type === 'raport') {
+      setPrintType('saved-raport');
+    } else if (doc.type === 'nilai') {
+      setPrintType('saved-nilai');
+    } else {
+      setPrintType('saved-rekap');
+    }
+    setTimeout(() => {
+      window.print();
+    }, 150);
+  };
+
+  const handleSaveNilaiDoc = (student: Student) => {
+    const calc = calculateStudent(student);
+    const doc: SavedDocument = {
+      id: `doc_nilai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: 'nilai',
+      title: `Nilai ${student.nama}`,
+      createdAt: new Date().toISOString(),
+      className: activeClass,
+      semester: state.school.semester,
+      tahun: state.school.tahun,
+      studentId: student.id,
+      studentName: student.nama,
+      nisn: student.nisn,
+      finalScore: calc.f,
+      predikat: calc.g,
+      surahCount: calc.n,
+      studentSnapshot: JSON.parse(JSON.stringify(student)),
+      schoolSnapshot: JSON.parse(JSON.stringify(state.school)),
+      targetSnapshot: activeClassTarget ? JSON.parse(JSON.stringify(activeClassTarget)) : undefined,
+      surahListSnapshot: [...state.surah]
+    };
+    handleSaveDocument(doc);
+  };
+
+  const handleSaveRaportDoc = (student: Student) => {
+    const calc = calculateStudent(student);
+    const doc: SavedDocument = {
+      id: `doc_raport_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: 'raport',
+      title: `Raport ${student.nama}`,
+      createdAt: new Date().toISOString(),
+      className: activeClass,
+      semester: state.school.semester,
+      tahun: state.school.tahun,
+      studentId: student.id,
+      studentName: student.nama,
+      nisn: student.nisn,
+      finalScore: calc.f,
+      predikat: calc.g,
+      surahCount: calc.n,
+      studentSnapshot: JSON.parse(JSON.stringify(student)),
+      schoolSnapshot: JSON.parse(JSON.stringify(state.school)),
+      targetSnapshot: activeClassTarget ? JSON.parse(JSON.stringify(activeClassTarget)) : undefined,
+      surahListSnapshot: [...state.surah]
+    };
+    handleSaveDocument(doc);
+  };
+
+  const handleSaveClassRaportsDoc = (studentsList: Student[]) => {
+    if (!studentsList.length) return;
+    const now = new Date().toISOString();
+    const schoolSnap = JSON.parse(JSON.stringify(state.school)) as SchoolInfo;
+    const targetSnap = activeClassTarget ? (JSON.parse(JSON.stringify(activeClassTarget)) as ClassTarget) : undefined;
+    const surahSnap = [...state.surah];
+    const batch: SavedDocument[] = studentsList.map((st, idx) => {
+      const calc = calculateStudent(st);
+      return {
+        id: `doc_raport_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+        type: 'raport',
+        title: `Raport ${st.nama}`,
+        createdAt: now,
+        className: activeClass,
+        semester: state.school.semester,
+        tahun: state.school.tahun,
+        studentId: st.id,
+        studentName: st.nama,
+        nisn: st.nisn,
+        finalScore: calc.f,
+        predikat: calc.g,
+        surahCount: calc.n,
+        studentSnapshot: JSON.parse(JSON.stringify(st)),
+        schoolSnapshot: schoolSnap,
+        targetSnapshot: targetSnap,
+        surahListSnapshot: surahSnap
+      };
+    });
+    handleSaveDocumentsBatch(batch);
+  };
+
+  const handleSaveRekapDoc = () => {
+    if (!currentClassStudents.length) return;
+    const stats = calculateClassStats(currentClassStudents);
+    const doc: SavedDocument = {
+      id: `doc_rekap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: 'rekap-kelas',
+      title: `Rekap Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${state.school.semester}`,
+      createdAt: new Date().toISOString(),
+      className: activeClass,
+      semester: state.school.semester,
+      tahun: state.school.tahun,
+      studentCount: currentClassStudents.length,
+      classAvg: stats.avg,
+      studentsSnapshot: JSON.parse(JSON.stringify(currentClassStudents)),
+      schoolSnapshot: JSON.parse(JSON.stringify(state.school)),
+      targetSnapshot: activeClassTarget ? JSON.parse(JSON.stringify(activeClassTarget)) : undefined,
+      surahListSnapshot: [...state.surah]
+    };
+    handleSaveDocument(doc);
+  };
+
   const handlePrintAbsensi = (config: AbsensiPrintConfig) => {
     setAbsensiPrintConfig(config);
     if (config.periodType === 'mingguan') {
@@ -495,12 +611,12 @@ export default function App() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-stone-900 via-stone-950 to-emerald-950 flex items-center justify-center p-4 text-stone-100 font-body">
         <div className="max-w-md w-full bg-stone-900/90 backdrop-blur-xl border border-stone-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
-          <div className="w-20 h-20 bg-emerald-950/80 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto shadow-inner overflow-hidden">
-            {state.school.appIcon || state.school.logoL ? (
-              <img src={state.school.appIcon || state.school.logoL} alt="Logo" className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-emerald-400 font-display font-bold text-xl">MADRASAH</span>
-            )}
+          <div className="w-28 h-28 flex items-center justify-center mx-auto">
+            <img
+              src={state.school.appIcon && state.school.appIcon.startsWith('data:') ? state.school.appIcon : '/pwa-512x512.png'}
+              alt="Ikon Aplikasi Raport Tahassus MI Syuriyah"
+              className="w-full h-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+            />
           </div>
 
           <div className="space-y-2">
@@ -611,6 +727,7 @@ export default function App() {
             onSwitchClass={setActiveClass}
             onPrintLeger={handlePrintLeger}
             onPrintRekapNilai={handlePrintRekapNilai}
+            onSaveRekapDoc={handleSaveRekapDoc}
           />
         )}
 
@@ -625,6 +742,7 @@ export default function App() {
             onUpdateStudent={handleUpdateStudent}
             onPrintNilaiInputClass={handlePrintNilaiInputClass}
             onPrintNilaiInputStudent={handlePrintNilaiInputStudent}
+            onSaveNilaiDoc={handleSaveNilaiDoc}
           />
         )}
 
@@ -679,6 +797,23 @@ export default function App() {
               setActiveTab('setelan');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onSaveRaportDoc={handleSaveRaportDoc}
+            onSaveClassRaportsDoc={handleSaveClassRaportsDoc}
+          />
+        )}
+
+        {activeTab === 'dokumen' && (
+          <DokumenView
+            documents={state.documents || []}
+            students={currentClassStudents}
+            school={state.school}
+            surahList={state.surah}
+            activeClass={activeClass}
+            target={activeClassTarget}
+            onSaveDocument={handleSaveDocument}
+            onSaveDocumentsBatch={handleSaveDocumentsBatch}
+            onDeleteDocument={handleDeleteDocument}
+            onPrintSavedDocument={handlePrintSavedDocument}
           />
         )}
 
@@ -806,7 +941,40 @@ export default function App() {
             attendanceDays={state.attendance || []}
           />
         )}
+
+        {printType === 'saved-raport' && savedPrintDoc?.studentSnapshot && (
+          <RaportDocument
+            student={savedPrintDoc.studentSnapshot}
+            school={savedPrintDoc.schoolSnapshot}
+            surahList={savedPrintDoc.surahListSnapshot}
+            className={savedPrintDoc.className}
+            target={savedPrintDoc.targetSnapshot}
+          />
+        )}
+
+        {printType === 'saved-nilai' && savedPrintDoc?.studentSnapshot && (
+          <NilaiInputStudentPrintDocument
+            student={savedPrintDoc.studentSnapshot}
+            school={savedPrintDoc.schoolSnapshot}
+            className={savedPrintDoc.className}
+            surahList={savedPrintDoc.surahListSnapshot}
+            target={savedPrintDoc.targetSnapshot}
+          />
+        )}
+
+        {printType === 'saved-rekap' && savedPrintDoc?.studentsSnapshot && (
+          <RekapNilaiPrintDocument
+            students={savedPrintDoc.studentsSnapshot}
+            school={savedPrintDoc.schoolSnapshot}
+            className={savedPrintDoc.className}
+            target={savedPrintDoc.targetSnapshot}
+            surahList={savedPrintDoc.surahListSnapshot}
+          />
+        )}
       </div>
+
+      {/* Offline Status Toast */}
+      <OfflineIndicator />
 
       {/* Footer (Hidden on Print) */}
       <footer className="border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 py-4 text-center text-xs text-stone-500 dark:text-stone-400 no-print mt-auto">

@@ -1,16 +1,33 @@
 {
-  "name": "Aplikasi Raport & Jurnal Tahassus Al-Qur'an",
-  "short_name": "Raport Tahassus",
-  "description": "Aplikasi Pengelolaan Nilai Raport, Jurnal Mutaba'ah, dan Absensi Tahassus Al-Qur'an",
+  "id": "/",
+  "name": "Raport Tahassus - MI Syuriyah",
+  "short_name": "Raport MI",
+  "description": "Aplikasi penilaian, arsip dokumen, dan cetak raport Tahassus Al-Qur'an MI Syuriyah.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#09090b",
+  "orientation": "portrait-primary",
+  "background_color": "#064e3b",
   "theme_color": "#065f46",
+  "lang": "id",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

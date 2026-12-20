@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Student, ScoreTuple, ClassTarget } from '../types';
 import { calculateStudent, formatScore, getPredikat, getSurahAverage, getPredikatBadgeClass, checkTargetAchievement } from '../utils/calculations';
 import { JILID_OPTIONS } from '../data/seedData';
-import { ChevronLeft, ChevronRight, Sparkles, Trash2, CheckCircle2, Target, Printer } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles, Trash2, CheckCircle2, Target, Printer, BookmarkPlus } from 'lucide-react';
 
 interface NilaiViewProps {
   students: Student[];
@@ -14,6 +14,7 @@ interface NilaiViewProps {
   onUpdateStudent: (updated: Student) => void;
   onPrintNilaiInputClass?: () => void;
   onPrintNilaiInputStudent?: () => void;
+  onSaveNilaiDoc?: (student: Student) => void;
 }
 
 export const NilaiView: React.FC<NilaiViewProps> = ({
@@ -25,10 +26,12 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
   target,
   onUpdateStudent,
   onPrintNilaiInputClass,
-  onPrintNilaiInputStudent
+  onPrintNilaiInputStudent,
+  onSaveNilaiDoc
 }) => {
   const [quickScoreVal, setQuickScoreVal] = useState<number>(80);
   const [showBatchModal, setShowBatchModal] = useState(false);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
 
   const currentIndex = students.findIndex((s) => s.id === currentStudentId);
   const student = students[currentIndex] || students[0];
@@ -230,8 +233,32 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
                 <span>Cetak Per Siswa</span>
               </button>
             )}
+
+            {/* Simpan Nilai ke Dokumen */}
+            {onSaveNilaiDoc && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveNilaiDoc(student);
+                  setSaveToast(`Arsip nilai ${student.nama} berhasil disimpan ke menu Dokumen.`);
+                  setTimeout(() => setSaveToast(null), 3000);
+                }}
+                className="py-2 px-3 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                title="Simpan arsip nilai siswa ini ke menu Dokumen"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" />
+                <span>Simpan Nilai</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {saveToast && (
+          <div className="mt-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <span>{saveToast}</span>
+          </div>
+        )}
 
         {/* Modal/Dropdown for batch score filling helper */}
         {showBatchModal && (

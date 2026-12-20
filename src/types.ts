@@ -104,6 +104,32 @@ export interface ClassTarget {
   keterangan?: string;
 }
 
+export type SavedDocumentType = 'nilai' | 'raport' | 'rekap-kelas';
+
+export interface SavedDocument {
+  id: string;
+  type: SavedDocumentType;
+  title: string;
+  createdAt: string; // ISO string
+  className: string;
+  semester: string;
+  tahun: string;
+  studentId?: string;
+  studentName?: string;
+  nisn?: string;
+  finalScore?: number | null;
+  predikat?: Predikat | null;
+  surahCount?: number;
+  studentCount?: number;
+  classAvg?: number | null;
+  studentSnapshot?: Student;
+  studentsSnapshot?: Student[];
+  schoolSnapshot: SchoolInfo;
+  targetSnapshot?: ClassTarget;
+  surahListSnapshot: string[];
+  note?: string;
+}
+
 export interface AppState {
   school: SchoolInfo;
   classes: Record<string, Student[]>;
@@ -111,6 +137,7 @@ export interface AppState {
   journal: JournalEntry[];
   attendance: AttendanceDay[];
   targets: Record<string, ClassTarget>;
+  documents?: SavedDocument[];
 }
 
 export interface StudentCalc {

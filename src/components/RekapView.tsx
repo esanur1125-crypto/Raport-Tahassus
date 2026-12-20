@@ -15,7 +15,8 @@ import {
   Printer,
   Target,
   CheckCircle2,
-  Clock
+  Clock,
+  BookmarkPlus
 } from 'lucide-react';
 
 interface RekapViewProps {
@@ -29,6 +30,7 @@ interface RekapViewProps {
   onSwitchClass: (className: string) => void;
   onPrintLeger?: () => void;
   onPrintRekapNilai?: () => void;
+  onSaveRekapDoc?: () => void;
 }
 
 export const RekapView: React.FC<RekapViewProps> = ({
@@ -40,11 +42,13 @@ export const RekapView: React.FC<RekapViewProps> = ({
   onSelectStudent,
   onSwitchClass,
   onPrintLeger,
-  onPrintRekapNilai
+  onPrintRekapNilai,
+  onSaveRekapDoc
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'nilai' | 'nama' | 'hafalan'>('nilai');
   const [filterJilid, setFilterJilid] = useState<string>('all');
+  const [saveToast, setSaveToast] = useState<string | null>(null);
 
   const stats = useMemo(() => calculateClassStats(students), [students]);
 
@@ -595,6 +599,23 @@ export const RekapView: React.FC<RekapViewProps> = ({
               </button>
             )}
 
+            {/* Simpan Rekap ke Dokumen */}
+            {onSaveRekapDoc && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveRekapDoc();
+                  setSaveToast(`Rekap nilai Kelas ${activeClass} berhasil disimpan ke menu Dokumen.`);
+                  setTimeout(() => setSaveToast(null), 3000);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer shadow-2xs"
+                title="Simpan arsip rekap nilai kelas ini ke menu Dokumen"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" />
+                <span>Simpan Rekap</span>
+              </button>
+            )}
+
             {/* Export CSV button */}
             <button
               type="button"
@@ -606,6 +627,13 @@ export const RekapView: React.FC<RekapViewProps> = ({
             </button>
           </div>
         </div>
+
+        {saveToast && (
+          <div className="mx-5 mt-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <span>{saveToast}</span>
+          </div>
+        )}
 
         {/* Table */}
         <div className="overflow-x-auto">

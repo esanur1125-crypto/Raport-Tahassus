@@ -3,11 +3,11 @@ import { SchoolInfo } from '../types';
 import {
   LayoutGrid,
   PenLine,
-  BookOpen,
   BookOpenCheck,
   UserCheck,
   Users,
   FileText,
+  FolderArchive,
   Settings,
   X,
   PanelLeftClose,
@@ -28,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'absensi', label: 'Absensi', icon: UserCheck },
   { id: 'siswa', label: 'Data Siswa', icon: Users },
   { id: 'raport', label: 'Raport Resmi', icon: FileText },
+  { id: 'dokumen', label: 'Dokumen', icon: FolderArchive },
   { id: 'setelan', label: 'Pengaturan', icon: Settings }
 ];
 
@@ -106,12 +107,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Brand Header */}
           <div className="px-4 py-4 border-b border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-emerald-800 dark:bg-emerald-700 text-white flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
-                {school.appIcon || school.logoL ? (
-                  <img src={school.appIcon || school.logoL} alt="Logo" className="w-full h-full object-cover" />
-                ) : (
-                  <BookOpen className="w-4 h-4" />
-                )}
+              <div className="w-10 h-10 flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src={school.appIcon && school.appIcon.startsWith('data:') ? school.appIcon : '/pwa-192x192.png'}
+                  alt="Ikon Aplikasi Raport Tahassus"
+                  className="w-full h-full object-contain drop-shadow-xs"
+                />
               </div>
               <div className="min-w-0">
                 <div className="font-display text-base font-bold tracking-tight text-stone-900 dark:text-stone-100 truncate leading-tight">
