@@ -487,19 +487,71 @@ export const AbsensiView: React.FC<AbsensiViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold">Catatan Sesi:</span>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold shrink-0">Catatan Sesi:</span>
             <input
               type="text"
               placeholder="mis. Bimbingan tahsin & setoran juz 30"
               value={currentAttendance.catatan || ''}
               onChange={(e) => handleCatatanChange(e.target.value)}
-              className="py-1 px-3 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 w-56 sm:w-72"
+              className="py-2 md:py-1 px-3 min-h-[44px] md:min-h-0 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 w-full sm:w-72"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Attendance Card View */}
+        <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800">
+          {students.map((st, idx) => {
+            const status = currentAttendance.records[st.id] || 'H';
+            return (
+              <div key={st.id} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800 text-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-stone-900 dark:text-stone-100 break-words">
+                        {st.nama}
+                      </div>
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400 flex flex-wrap gap-x-2">
+                        <span className="font-mono">{st.nisn || '–'}</span>
+                        <span>·</span>
+                        <span>{st.jk}</span>
+                        <span>·</span>
+                        <span>{st.jilid || '–'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl border border-stone-200/80 dark:border-stone-700">
+                  {([
+                    { code: 'H', label: 'Hadir', active: 'bg-emerald-700 text-white' },
+                    { code: 'I', label: 'Izin', active: 'bg-sky-600 text-white' },
+                    { code: 'S', label: 'Sakit', active: 'bg-amber-600 text-white' },
+                    { code: 'A', label: 'Alpa', active: 'bg-rose-600 text-white' }
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => handleStatusChange(st.id, opt.code)}
+                      className={`min-h-[44px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        status === opt.code
+                          ? `${opt.active} shadow-2xs`
+                          : 'text-stone-600 dark:text-stone-300'
+                      }`}
+                    >
+                      {opt.code} · {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop & Tablet Table */}
+        <div className="hidden md:block overflow-x-auto max-w-full">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 uppercase text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 font-semibold">

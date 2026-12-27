@@ -1,6 +1,6 @@
 import { AppState, Student } from '../types';
 import { SEED_DATA, DEFAULT_LOGO_MADRASAH, DEFAULT_RAPORT_BG, DEFAULT_KOP_CONFIG } from '../data/seedData';
-import { calculateStudent, formatScore } from './calculations';
+import { calculateStudent, formatScore, normalizeSemester } from './calculations';
 import { getDefaultMurojaahLinks, normalizeMurojaahLinks } from './murojaahLinks';
 
 const STORAGE_KEY = 'raport-tahassus-mi-syuriyah-v3';
@@ -65,6 +65,7 @@ export function loadAppState(): AppState {
           school: {
             ...SEED_DATA.school,
             ...parsed.school,
+            semester: normalizeSemester(parsed.school?.semester),
             appIcon: parsed.school?.appIcon || parsed.school?.logoL || SEED_DATA.school.appIcon,
             favicon: parsed.school?.favicon || parsed.school?.logoL || SEED_DATA.school.favicon,
             raportBg: {
@@ -81,7 +82,15 @@ export function loadAppState(): AppState {
           journal: Array.isArray(parsed.journal) ? parsed.journal : SEED_DATA.journal,
           attendance: Array.isArray(parsed.attendance) ? parsed.attendance : SEED_DATA.attendance,
           targets: resolvedTargets,
-          documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+          documents: Array.isArray(parsed.documents)
+            ? parsed.documents.map((doc) => ({
+                ...doc,
+                semester: normalizeSemester(doc.semester),
+                schoolSnapshot: doc.schoolSnapshot
+                  ? { ...doc.schoolSnapshot, semester: normalizeSemester(doc.schoolSnapshot.semester) }
+                  : doc.schoolSnapshot
+              }))
+            : [],
           murojaahLinks: normalizeMurojaahLinks(parsed.murojaahLinks)
         };
       }

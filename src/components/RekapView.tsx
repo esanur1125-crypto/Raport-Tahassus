@@ -197,17 +197,17 @@ export const RekapView: React.FC<RekapViewProps> = ({
 
       {/* Target Kurikulum Banner */}
       {target && (
-        <div className="bg-gradient-to-r from-emerald-900 to-teal-950 text-white rounded-2xl p-5 shadow-xs border border-emerald-800/60">
+        <div className="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-950 text-white rounded-2xl p-4 sm:p-5 shadow-xs border border-amber-400/35">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 bg-emerald-800/80 rounded-lg text-emerald-200">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="p-1.5 bg-amber-400/15 border border-amber-400/30 rounded-lg text-amber-300 shrink-0">
                   <Target className="w-4 h-4" />
                 </span>
                 <h3 className="font-display font-bold text-base text-white">
                   Target Kurikulum Kelas {activeClass}
                 </h3>
-                <span className="text-[11px] bg-emerald-800/90 text-emerald-100 px-2 py-0.5 rounded-full font-semibold border border-emerald-700/50">
+                <span className="text-[11px] bg-amber-400/20 text-amber-200 px-2 py-0.5 rounded-full font-semibold border border-amber-400/40">
                   KKM: {target.kkmNilai}
                 </span>
               </div>
@@ -217,16 +217,16 @@ export const RekapView: React.FC<RekapViewProps> = ({
             </div>
 
             {/* Target Badges & Completion Bar */}
-            <div className="flex flex-wrap items-center gap-4 lg:gap-6 bg-black/20 backdrop-blur-xs px-4 py-3 rounded-xl border border-emerald-700/30">
+            <div className="flex flex-wrap items-center gap-4 lg:gap-6 bg-black/20 backdrop-blur-xs px-4 py-3 rounded-xl border border-amber-400/20 w-full lg:w-auto">
               <div>
-                <div className="text-[10px] uppercase font-bold text-emerald-300/80 tracking-wider">Target Jilid</div>
+                <div className="text-[10px] uppercase font-bold text-amber-300/90 tracking-wider">Target Jilid</div>
                 <div className="text-sm font-bold text-white mt-0.5">{target.targetJilid || '–'}</div>
               </div>
 
               <div className="h-8 w-[1px] bg-emerald-700/50 hidden sm:block" />
 
               <div>
-                <div className="text-[10px] uppercase font-bold text-emerald-300/80 tracking-wider">Target Hafalan</div>
+                <div className="text-[10px] uppercase font-bold text-amber-300/90 tracking-wider">Target Hafalan</div>
                 <div className="text-sm font-bold text-white mt-0.5">
                   {target.targetHafalanSurah} <span className="text-xs font-normal text-emerald-200">({target.targetSurahCount} Surat)</span>
                 </div>
@@ -234,14 +234,14 @@ export const RekapView: React.FC<RekapViewProps> = ({
 
               <div className="h-8 w-[1px] bg-emerald-700/50 hidden sm:block" />
 
-              <div className="min-w-[140px]">
-                <div className="flex items-center justify-between text-[10px] uppercase font-bold text-emerald-300/80 tracking-wider mb-1">
+              <div className="w-full sm:w-auto sm:min-w-[160px] flex-1 sm:flex-initial">
+                <div className="flex items-center justify-between text-[10px] uppercase font-bold text-amber-300/90 tracking-wider mb-1 gap-2">
                   <span>Ketuntasan Target</span>
                   <span className="text-white font-mono">{targetStats.tuntasCount}/{students.length} ({targetStats.tuntasPct}%)</span>
                 </div>
-                <div className="w-full h-2 bg-emerald-950/80 rounded-full overflow-hidden border border-emerald-700/40">
+                <div className="w-full h-2 bg-emerald-950/80 rounded-full overflow-hidden border border-amber-400/30">
                   <div
-                    className="h-full bg-emerald-400 rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500"
                     style={{ width: `${targetStats.tuntasPct}%` }}
                   />
                 </div>
@@ -635,8 +635,106 @@ export const RekapView: React.FC<RekapViewProps> = ({
           </div>
         )}
 
-        {/* Table */}
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800">
+          {filteredRows.length > 0 ? (
+            filteredRows.map(({ student, calc }, index) => {
+              const ach = checkTargetAchievement(student, target, surahList);
+              return (
+                <div
+                  key={student.id}
+                  className="p-4 space-y-3 hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex items-start gap-2.5">
+                      <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800 text-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 tabular-nums">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm text-stone-900 dark:text-stone-100 break-words">
+                          {student.nama}
+                        </div>
+                        <div className="text-[11px] text-stone-500 dark:text-stone-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                          <span className="font-mono">{student.nisn || '–'}</span>
+                          <span>·</span>
+                          <span>{student.jilid || 'Belum ada jilid'}</span>
+                          <span>·</span>
+                          <span>{calc.n}/37 surat</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-display font-bold text-lg text-stone-900 dark:text-stone-100 leading-none tabular-nums">
+                        {formatScore(calc.f)}
+                      </div>
+                      <span
+                        className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold border ${getPredikatBadgeClass(
+                          calc.g
+                        )}`}
+                      >
+                        {calc.g || '–'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center bg-stone-50 dark:bg-stone-800/60 rounded-xl p-2 border border-stone-100 dark:border-stone-800">
+                    <div>
+                      <div className="text-[10px] text-stone-500 dark:text-stone-400">Tajwid</div>
+                      <div className="text-xs font-bold text-stone-800 dark:text-stone-100 tabular-nums">{formatScore(calc.t)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-stone-500 dark:text-stone-400">Makhroj</div>
+                      <div className="text-xs font-bold text-stone-800 dark:text-stone-100 tabular-nums">{formatScore(calc.m)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-stone-500 dark:text-stone-400">Kelancaran</div>
+                      <div className="text-xs font-bold text-stone-800 dark:text-stone-100 tabular-nums">{formatScore(calc.l)}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    {ach.allAchieved ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Tuntas Target
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                        <Clock className="w-3.5 h-3.5" />
+                        Proses Target
+                      </span>
+                    )}
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onSelectStudent(student.id, 'nilai')}
+                        className="min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
+                      >
+                        Input Nilai
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectStudent(student.id, 'raport')}
+                        className="min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-800 text-white hover:bg-emerald-700 border border-amber-400/50 cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Raport</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="py-10 px-4 text-center text-xs text-stone-400 dark:text-stone-500 italic">
+              Tidak ditemukan data siswa yang cocok dengan filter.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop & Tablet Table */}
+        <div className="hidden md:block overflow-x-auto max-w-full">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 uppercase text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 font-semibold">

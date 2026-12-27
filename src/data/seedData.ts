@@ -119,7 +119,7 @@ export const SEED_DATA: AppState = {
     prov: "Jawa Tengah",
     kepala: "Evi Kasmawati, S.E",
     guru: "Esa Nursyeh, S.Pd",
-    semester: "II (Dua)",
+    semester: "2",
     tahun: "2025/2026",
     tanggal: "Brebes, 15 Juni 2026",
     yayasan: "YAYASAN PENDIDIKAN ISLAM SYURIYAH",

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { SavedDocument, SavedDocumentType, Student, SchoolInfo, ClassTarget } from '../types';
-import { calculateStudent, calculateClassStats, formatScore, getPredikatBadgeClass } from '../utils/calculations';
+import { calculateStudent, calculateClassStats, formatScore, getPredikatBadgeClass, normalizeSemester, formatSemesterLabel } from '../utils/calculations';
 import { ROMAN_CLASS } from '../data/seedData';
 import { RaportDocument } from './RaportDocument';
 import { NilaiInputStudentPrintDocument } from './NilaiInputStudentPrintDocument';
@@ -95,7 +95,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
           doc.title.toLowerCase().includes(q) ||
           (doc.studentName || '').toLowerCase().includes(q) ||
           (doc.nisn || '').toLowerCase().includes(q) ||
-          (doc.semester || '').toLowerCase().includes(q) ||
+          formatSemesterLabel(doc.semester).toLowerCase().includes(q) ||
           (doc.tahun || '').toLowerCase().includes(q)
         );
       })
@@ -108,10 +108,10 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
     const doc: SavedDocument = {
       id: `doc_rekap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       type: 'rekap-kelas',
-      title: `Rekap Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${school.semester}`,
+      title: `Rekap Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${formatSemesterLabel(school.semester)}`,
       createdAt: new Date().toISOString(),
       className: activeClass,
-      semester: school.semester,
+      semester: normalizeSemester(school.semester),
       tahun: school.tahun,
       studentCount: students.length,
       classAvg: stats.avg,
@@ -130,10 +130,10 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
     const doc: SavedDocument = {
       id: `doc_nilai_kelas_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       type: 'nilai-kelas',
-      title: `Input Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${school.semester}`,
+      title: `Input Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${formatSemesterLabel(school.semester)}`,
       createdAt: new Date().toISOString(),
       className: activeClass,
-      semester: school.semester,
+      semester: normalizeSemester(school.semester),
       tahun: school.tahun,
       studentCount: students.length,
       classAvg: stats.avg,
@@ -161,7 +161,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
         title: `Raport ${st.nama}`,
         createdAt: now,
         className: activeClass,
-        semester: school.semester,
+        semester: normalizeSemester(school.semester),
         tahun: school.tahun,
         studentId: st.id,
         studentName: st.nama,
@@ -407,8 +407,96 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800">
+              {filteredDocs.map((doc) => (
+                <div key={doc.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-stone-900 dark:text-stone-100 break-words">
+                        {doc.title}
+                      </div>
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                        Kelas {doc.className} ({ROMAN_CLASS[doc.className] || doc.className}) · {formatSemesterLabel(doc.semester)} · TA {doc.tahun}
+                      </div>
+                    </div>
+                    <div className="shrink-0">{renderTypeBadge(doc.type)}</div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-stone-50 dark:bg-stone-800/60 rounded-xl px-3 py-2 border border-stone-100 dark:border-stone-800 text-xs">
+                    <div>
+                      {doc.type === 'rekap-kelas' || doc.type === 'nilai-kelas' ? (
+                        <span className="font-bold tabular-nums text-stone-800 dark:text-stone-100">
+                          Rata2 {formatScore(doc.classAvg ?? null)} ({doc.studentCount || 0} siswa)
+                        </span>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5">
+                          <span className="font-bold tabular-nums text-stone-900 dark:text-stone-100">
+                            {formatScore(doc.finalScore ?? null)}
+                          </span>
+                          {doc.predikat && (
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${getPredikatBadgeClass(doc.predikat)}`}>
+                              {doc.predikat}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400">
+                      <Calendar className="w-3 h-3" />
+                      {formatDateTime(doc.createdAt)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDoc(doc)}
+                      className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 border border-amber-400/40 cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>Lihat</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onPrintSavedDocument(doc)}
+                      aria-label="Cetak dokumen ini"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 cursor-pointer"
+                    >
+                      <Printer className="w-4 h-4" />
+                    </button>
+                    {doc.type === 'raport' && (
+                      <button
+                        type="button"
+                        disabled={isDownloadingPdf}
+                        onClick={() => handleDownloadPdf(doc)}
+                        aria-label="Unduh PDF raport ini"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 cursor-pointer disabled:opacity-50"
+                      >
+                        <Download className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(doc.id)}
+                      aria-label="Hapus arsip dokumen"
+                      className={`min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center rounded-xl text-xs font-semibold cursor-pointer ${
+                        confirmDeleteId === doc.id
+                          ? 'bg-rose-600 text-white'
+                          : 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200/60 dark:border-rose-800/50'
+                      }`}
+                    >
+                      {confirmDeleteId === doc.id ? 'Yakin?' : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop & Tablet Table */}
+            <div className="hidden md:block overflow-x-auto max-w-full">
+              <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 uppercase text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 font-semibold">
                   <th className="py-3 px-4">Dokumen</th>
@@ -443,7 +531,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
                         Kelas {doc.className} ({ROMAN_CLASS[doc.className] || doc.className})
                       </div>
                       <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                        {doc.semester} · TA {doc.tahun}
+                        {formatSemesterLabel(doc.semester)} · TA {doc.tahun}
                       </div>
                     </td>
                     <td className="py-3 px-3 text-center whitespace-nowrap">
@@ -523,6 +611,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -545,7 +634,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
                     {previewDoc.title}
                   </div>
                   <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Disimpan {formatDateTime(previewDoc.createdAt)} · Kelas {previewDoc.className} · {previewDoc.semester}
+                    Disimpan {formatDateTime(previewDoc.createdAt)} · Kelas {previewDoc.className} · {formatSemesterLabel(previewDoc.semester)}
                   </div>
                 </div>
               </div>

@@ -14,9 +14,22 @@
     color-scheme: dark;
   }
 
+  html,
   body {
     font-family: var(--font-body);
+    overflow-x: hidden;
+    max-width: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .font-display {

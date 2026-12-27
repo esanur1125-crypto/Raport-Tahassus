@@ -1,5 +1,6 @@
 import { AppState, Student, JournalEntry, AttendanceDay, SchoolInfo } from '../types';
 import { SEED_DATA } from '../data/seedData';
+import { normalizeSemester } from './calculations';
 
 const SPREADSHEET_ID_KEY = 'raport_tahassus_spreadsheet_id';
 
@@ -189,7 +190,7 @@ export async function importStateFromGoogleSheets(accessToken: string): Promise<
     kepala: schoolMap['Kepala Madrasah'] || SEED_DATA.school.kepala,
     guru: schoolMap['Guru Pengampu'] || SEED_DATA.school.guru,
     tahun: schoolMap['Tahun Ajaran'] || SEED_DATA.school.tahun,
-    semester: (schoolMap['Semester'] as any) || SEED_DATA.school.semester,
+    semester: normalizeSemester(schoolMap['Semester'] || SEED_DATA.school.semester),
     tanggal: schoolMap['Tanggal Raport'] || SEED_DATA.school.tanggal
   };
 

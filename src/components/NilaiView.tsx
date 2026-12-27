@@ -122,19 +122,19 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Student Selector & Bio Card */}
-      <div className="bg-white dark:bg-stone-900 rounded-2xl p-6 border border-stone-200 dark:border-stone-800 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl p-4 sm:p-6 border border-stone-200 dark:border-stone-800 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
           {/* Picker */}
-          <div>
+          <div className="w-full lg:w-auto min-w-0">
             <label className="block text-xs font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1.5">
               Pilih Siswa · Kelas {activeClass}
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full">
               <button
                 type="button"
                 onClick={handlePrev}
                 title="Siswa Sebelumnya"
-                className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
+                className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300 shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -142,7 +142,7 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
               <select
                 value={student.id}
                 onChange={(e) => onSelectStudentId(e.target.value)}
-                className="py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-semibold text-sm focus:outline-emerald-700 min-w-[240px] max-w-sm"
+                className="flex-1 min-w-0 min-h-[44px] md:min-h-0 w-full sm:max-w-sm py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-semibold text-sm focus:outline-emerald-700"
               >
                 {students.map((s, idx) => (
                   <option key={s.id} value={s.id}>
@@ -155,7 +155,7 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
                 type="button"
                 onClick={handleNext}
                 title="Siswa Berikutnya"
-                className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
+                className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300 shrink-0"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -163,8 +163,8 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
           </div>
 
           {/* Quick inputs: Jilid & Hafalan */}
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-3 w-full lg:w-auto">
+            <div className="w-full sm:w-auto">
               <label htmlFor="jilid-select" className="block text-xs font-semibold text-stone-500 dark:text-stone-400 mb-1">
                 Jilid Fashohati / Qiroati
               </label>
@@ -172,7 +172,7 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
                 id="jilid-select"
                 value={student.jilid || ''}
                 onChange={(e) => handleFieldChange('jilid', e.target.value)}
-                className="py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-100 focus:outline-emerald-700 min-w-[150px]"
+                className="w-full sm:w-auto min-h-[44px] md:min-h-0 py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-100 focus:outline-emerald-700"
               >
                 {JILID_OPTIONS.map((j) => (
                   <option key={j} value={j}>
@@ -182,7 +182,7 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
               </select>
             </div>
 
-            <div>
+            <div className="w-full sm:w-auto">
               <label htmlFor="hafalan-input" className="block text-xs font-semibold text-stone-500 dark:text-stone-400 mb-1">
                 Hafalan Surat Terakhir
               </label>
@@ -193,7 +193,7 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
                 value={student.hafalan || ''}
                 onChange={(e) => handleFieldChange('hafalan', e.target.value)}
                 placeholder="mis. Al-Lail"
-                className="py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-emerald-700 min-w-[170px]"
+                className="w-full sm:w-48 min-h-[44px] md:min-h-0 py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-xs sm:text-sm text-stone-800 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-emerald-700"
               />
               <datalist id="surah-suggestions">
                 {surahList.map((s) => (
@@ -206,7 +206,7 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
             <button
               type="button"
               onClick={() => setShowBatchModal(!showBatchModal)}
-              className="py-2 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+              className="w-full sm:w-auto min-h-[44px] md:min-h-0 justify-center py-2 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Bantuan Nilai</span>
@@ -439,7 +439,82 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card View for 37 Surah Scores */}
+        <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800">
+          {surahList.map((surahName, idx) => {
+            const tuple = student.s[idx] || [null, null, null];
+            const avg = getSurahAverage(tuple);
+            const pred = getPredikat(avg);
+            const hasScore = tuple.some((v) => v !== null);
+            return (
+              <div
+                key={idx}
+                className={`p-3.5 space-y-2.5 ${
+                  hasScore ? 'bg-white dark:bg-stone-900' : 'bg-stone-50/40 dark:bg-stone-900/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <span className={`font-semibold text-sm truncate ${hasScore ? 'text-stone-900 dark:text-stone-100' : 'text-stone-600 dark:text-stone-400'}`}>
+                      {surahName}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-bold tabular-nums text-sm text-stone-900 dark:text-stone-100">
+                      {formatScore(avg)}
+                    </span>
+                    {pred && (
+                      <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${getPredikatBadgeClass(pred)}`}>
+                        {pred}
+                      </span>
+                    )}
+                    {hasScore && (
+                      <button
+                        type="button"
+                        onClick={() => handleClearSurah(idx)}
+                        aria-label={`Hapus nilai ${surahName}`}
+                        className="min-w-[38px] min-h-[38px] flex items-center justify-center text-stone-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {(['Tajwid', 'Makhroj', 'Kelancaran'] as const).map((label, aspectIdx) => (
+                    <div key={label}>
+                      <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400 mb-1 text-center">
+                        {label}
+                      </label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        max="100"
+                        step="1"
+                        placeholder="–"
+                        value={tuple[aspectIdx as 0 | 1 | 2] !== null ? tuple[aspectIdx as 0 | 1 | 2]! : ''}
+                        onChange={(e) => handleScoreChange(idx, aspectIdx as 0 | 1 | 2, e.target.value)}
+                        className={`w-full min-h-[44px] px-2 text-center text-sm font-semibold tabular-nums rounded-xl border focus:outline-emerald-700 ${
+                          tuple[aspectIdx as 0 | 1 | 2] !== null
+                            ? 'bg-white dark:bg-stone-800 border-emerald-300 dark:border-emerald-700 text-stone-900 dark:text-stone-100'
+                            : 'bg-stone-100/70 dark:bg-stone-800/50 border-stone-200 dark:border-stone-700/80 text-stone-500 dark:text-stone-400'
+                        }`}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop & Tablet Table */}
+        <div className="hidden md:block overflow-x-auto max-w-full">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 uppercase text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 font-semibold">

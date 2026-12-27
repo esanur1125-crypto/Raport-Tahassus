@@ -247,3 +247,15 @@ export function checkTargetAchievement(
   };
 }
 
+export function normalizeSemester(value?: string | null): '1' | '2' {
+  const raw = (value || '').trim().toLowerCase();
+  if (!raw) return '1';
+  if (raw === '2' || raw.includes('genap') || raw.includes('dua') || /\bii\b/.test(raw) || raw.includes('2')) {
+    return '2';
+  }
+  return '1';
+}
+
+export function formatSemesterLabel(value?: string | null): string {
+  return `Semester ${normalizeSemester(value)}`;
+}

@@ -141,12 +141,12 @@ export const RaportView: React.FC<RaportViewProps> = ({
       <div className="bg-white dark:bg-stone-900 rounded-2xl p-4 sm:p-5 border border-stone-200 dark:border-stone-800 shadow-xs space-y-3 no-print">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           {/* Student picker */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full lg:w-auto min-w-0">
             <button
               type="button"
               onClick={handlePrev}
               title="Siswa Sebelumnya"
-              className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300 shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -154,7 +154,7 @@ export const RaportView: React.FC<RaportViewProps> = ({
             <select
               value={currentStudent.id}
               onChange={(e) => onSelectStudentId(e.target.value)}
-              className="py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-semibold text-xs sm:text-sm focus:outline-emerald-700 min-w-[220px] max-w-sm"
+              className="flex-1 min-w-0 min-h-[44px] md:min-h-0 w-full sm:max-w-sm py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 font-semibold text-xs sm:text-sm focus:outline-emerald-700"
             >
               {students.map((s, idx) => (
                 <option key={s.id} value={s.id}>
@@ -167,7 +167,7 @@ export const RaportView: React.FC<RaportViewProps> = ({
               type="button"
               onClick={handleNext}
               title="Siswa Berikutnya"
-              className="p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center p-2 border border-stone-200 dark:border-stone-700 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer text-stone-700 dark:text-stone-300 shrink-0"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -179,7 +179,7 @@ export const RaportView: React.FC<RaportViewProps> = ({
             <button
               type="button"
               onClick={handlePrintSingle}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 rounded-xl transition-colors cursor-pointer shadow-2xs"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-700 border border-amber-400/40 rounded-xl transition-colors cursor-pointer shadow-2xs"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak Raport Ini</span>
@@ -359,8 +359,8 @@ export const RaportView: React.FC<RaportViewProps> = ({
         </div>
       )}
 
-      {/* Document Viewport Wrapper */}
-      <div className="overflow-x-auto pb-8 pt-2">
+      {/* Document Viewport Wrapper (contained internal scroll only) */}
+      <div className="w-full max-w-full overflow-x-auto pb-8 pt-2 rounded-2xl">
         <div className="min-w-[760px] flex justify-center">
           <RaportDocument
             student={currentStudent}

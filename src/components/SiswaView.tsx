@@ -370,19 +370,119 @@ export const SiswaView: React.FC<SiswaViewProps> = ({
             </p>
           </div>
 
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="w-3.5 h-3.5 text-stone-400 dark:text-stone-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Cari siswa atau NISN..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 w-52 sm:w-64"
+              className="pl-8 pr-3 py-2 min-h-[44px] md:min-h-0 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 w-full sm:w-64"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Editable Card View */}
+        <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800">
+          {filteredStudents.length > 0 ? (
+            filteredStudents.map((s, idx) => {
+              const isArmed = armedDeleteId === s.id;
+              return (
+                <div key={s.id} className="p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/80 dark:border-emerald-800 text-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={s.nama}
+                        onChange={(e) => onUpdateStudent({ ...s, nama: e.target.value.toUpperCase() })}
+                        aria-label={`Nama siswa ${idx + 1}`}
+                        className="w-full min-w-0 min-h-[44px] px-2.5 text-sm font-bold text-stone-900 dark:text-stone-100 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-emerald-700"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteClick(s.id)}
+                      className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center justify-center ${
+                        isArmed
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60'
+                      }`}
+                    >
+                      {isArmed ? 'Yakin?' : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400 mb-1">NISN</label>
+                      <input
+                        type="text"
+                        value={s.nisn}
+                        onChange={(e) => onUpdateStudent({ ...s, nisn: e.target.value })}
+                        className="w-full min-h-[44px] px-2.5 text-xs font-mono text-stone-800 dark:text-stone-200 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-emerald-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400 mb-1">Jenis Kelamin</label>
+                      <select
+                        value={s.jk}
+                        onChange={(e) => onUpdateStudent({ ...s, jk: e.target.value as 'L' | 'P' })}
+                        className="w-full min-h-[44px] px-2.5 text-xs text-stone-800 dark:text-stone-200 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-emerald-700"
+                      >
+                        <option value="L">Laki-laki (L)</option>
+                        <option value="P">Perempuan (P)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400 mb-1">Jilid</label>
+                      <select
+                        value={s.jilid || ''}
+                        onChange={(e) => onUpdateStudent({ ...s, jilid: e.target.value })}
+                        className="w-full min-h-[44px] px-2.5 text-xs text-stone-800 dark:text-stone-200 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-emerald-700"
+                      >
+                        {JILID_OPTIONS.map((j) => (
+                          <option key={j} value={j}>
+                            {j || '–'}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400 mb-1">Hafalan Terakhir</label>
+                      <input
+                        type="text"
+                        value={s.hafalan || ''}
+                        onChange={(e) => onUpdateStudent({ ...s, hafalan: e.target.value })}
+                        placeholder="mis. Al-A'la"
+                        className="w-full min-h-[44px] px-2.5 text-xs text-stone-800 dark:text-stone-200 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-emerald-700"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-stone-500 dark:text-stone-400 mb-1">Nama Orang Tua</label>
+                    <input
+                      type="text"
+                      value={s.ortu}
+                      onChange={(e) => onUpdateStudent({ ...s, ortu: e.target.value })}
+                      className="w-full min-h-[44px] px-2.5 text-xs text-stone-800 dark:text-stone-200 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-emerald-700"
+                    />
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="py-8 px-4 text-center text-xs text-stone-400 dark:text-stone-500 italic">
+              Belum ada siswa yang cocok dengan pencarian.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop & Tablet Table */}
+        <div className="hidden md:block overflow-x-auto max-w-full">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 uppercase text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 font-semibold">

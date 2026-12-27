@@ -64,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Close on Escape key for mobile/overlay convenience
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && window.innerWidth < 1024) {
+      if (e.key === 'Escape' && isOpen && window.innerWidth < 768) {
         onClose();
       }
     };
@@ -74,25 +74,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const handleSelectTab = (tabId: string) => {
     onTabChange(tabId);
-    if (window.innerWidth < 1024) {
+    if (window.innerWidth < 768) {
       onClose();
     }
   };
 
   const handleSelectClass = (cls: string) => {
     onClassChange(cls);
-    if (window.innerWidth < 1024) {
+    if (window.innerWidth < 768) {
       onClose();
     }
   };
 
   return (
     <>
-      {/* Mobile & Tablet Backdrop */}
+      {/* Mobile Backdrop */}
       <div
         onClick={onClose}
         aria-hidden="true"
-        className={`fixed inset-0 z-40 bg-stone-950/50 backdrop-blur-[1px] transition-opacity duration-200 lg:hidden no-print ${
+        className={`fixed inset-0 z-40 bg-stone-950/55 backdrop-blur-[1px] transition-opacity duration-200 md:hidden no-print ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
@@ -100,8 +100,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Left Slide Sidebar */}
       <aside
         aria-label="Menu Navigasi Utama"
-        className={`fixed inset-y-0 left-0 z-50 w-[264px] bg-white dark:bg-stone-900 border-r border-stone-200 dark:border-stone-800 flex flex-col justify-between transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] no-print ${
-          isOpen ? 'translate-x-0 shadow-xl lg:shadow-none' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] bg-white dark:bg-stone-900 border-r border-emerald-900/15 dark:border-stone-800 flex flex-col justify-between transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] no-print ${
+          isOpen ? 'translate-x-0 shadow-2xl md:shadow-none' : '-translate-x-full'
         }`}
       >
         {/* Top Section: Brand + Class Switcher + Navigation */}
@@ -131,10 +131,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onClose}
               aria-label="Tutup Menu Samping"
               title="Tutup Menu"
-              className="p-2 text-stone-400 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex items-center justify-center p-2 text-stone-400 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4 lg:hidden" />
-              <PanelLeftClose className="w-4 h-4 hidden lg:block" />
+              <X className="w-5 h-5 md:hidden" />
+              <PanelLeftClose className="w-4 h-4 hidden md:block" />
             </button>
           </div>
 
@@ -151,9 +151,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     key={cls}
                     type="button"
                     onClick={() => handleSelectClass(cls)}
-                    className={`py-2 px-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer border ${
+                    className={`min-h-[44px] md:min-h-0 py-2 px-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer border ${
                       isActive
-                        ? 'bg-emerald-800 dark:bg-emerald-700 text-white border-emerald-800 dark:border-emerald-700'
+                        ? 'bg-emerald-800 dark:bg-emerald-700 text-white border-amber-400/70 shadow-2xs'
                         : 'bg-stone-50 dark:bg-stone-800/70 text-stone-700 dark:text-stone-300 border-stone-200/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-stone-100'
                     }`}
                   >
@@ -177,10 +177,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap cursor-pointer text-left ${
+                  className={`w-full min-h-[44px] md:min-h-0 flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap cursor-pointer text-left border-l-[3px] ${
                     isActive
-                      ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 font-semibold'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100/80 dark:hover:bg-stone-800/70'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 font-semibold border-amber-500'
+                      : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100/80 dark:hover:bg-stone-800/70'
                   }`}
                 >
                   <Icon
@@ -206,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => onSetTheme('light')}
-                className={`flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`min-h-[44px] md:min-h-0 flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                   theme === 'light'
                     ? 'bg-white text-stone-900 shadow-2xs'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
@@ -218,7 +218,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => onSetTheme('dark')}
-                className={`flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`min-h-[44px] md:min-h-0 flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                   theme === 'dark'
                     ? 'bg-stone-900 text-stone-100 shadow-2xs border border-stone-700'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'

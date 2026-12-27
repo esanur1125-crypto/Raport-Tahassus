@@ -3,12 +3,13 @@ import { useBackOverlay, consumeOverlayEntry, consumePopstateForOverlays } from 
 import { AppState, Student, SchoolInfo, JournalEntry, AttendanceDay, ClassTarget, SavedDocument, MurojaahClassLink } from './types';
 import { loadAppState, saveAppState, ParsedImportStudent } from './utils/storage';
 import { normalizeMurojaahLinks } from './utils/murojaahLinks';
-import { calculateStudent, calculateClassStats } from './utils/calculations';
+import { calculateStudent, calculateClassStats, normalizeSemester, formatSemesterLabel } from './utils/calculations';
 import { SEED_DATA, DEFAULT_CLASS_TARGETS, ROMAN_CLASS } from './data/seedData';
 import { initAuth, googleSignIn, logout } from './utils/googleAuth';
 import { loadUserStateFromCloud, saveUserStateToCloud } from './utils/cloudStorage';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { RekapView } from './components/RekapView';
 import { NilaiView } from './components/NilaiView';
 import { JurnalView } from './components/JurnalView';
@@ -63,16 +64,16 @@ export default function App() {
     return code ? code.trim().toUpperCase() : null;
   });
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
 
   // Track mobile/desktop viewport so only the mobile drawer participates in Back history
   useEffect(() => {
     const handleResize = () => {
-      setIsMobileViewport(window.innerWidth < 1024);
+      setIsMobileViewport(window.innerWidth < 768);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -203,7 +204,22 @@ export default function App() {
         try {
           const cloudState = await loadUserStateFromCloud(user.uid);
           if (cloudState) {
-            setState(cloudState);
+            setState({
+              ...cloudState,
+              school: {
+                ...cloudState.school,
+                semester: normalizeSemester(cloudState.school?.semester)
+              },
+              documents: Array.isArray(cloudState.documents)
+                ? cloudState.documents.map((doc) => ({
+                    ...doc,
+                    semester: normalizeSemester(doc.semester),
+                    schoolSnapshot: doc.schoolSnapshot
+                      ? { ...doc.schoolSnapshot, semester: normalizeSemester(doc.schoolSnapshot.semester) }
+                      : doc.schoolSnapshot
+                  }))
+                : cloudState.documents
+            });
           }
         } catch (err) {
           console.error('Failed to load cloud state:', err);
@@ -301,7 +317,22 @@ export default function App() {
         localStorage.removeItem('raport_tahassus_guest');
         const cloudState = await loadUserStateFromCloud(res.user.uid);
         if (cloudState) {
-          setState(cloudState);
+          setState({
+            ...cloudState,
+            school: {
+              ...cloudState.school,
+              semester: normalizeSemester(cloudState.school?.semester)
+            },
+            documents: Array.isArray(cloudState.documents)
+              ? cloudState.documents.map((doc) => ({
+                  ...doc,
+                  semester: normalizeSemester(doc.semester),
+                  schoolSnapshot: doc.schoolSnapshot
+                    ? { ...doc.schoolSnapshot, semester: normalizeSemester(doc.schoolSnapshot.semester) }
+                    : doc.schoolSnapshot
+                }))
+              : cloudState.documents
+          });
         }
       }
     } catch (err: any) {
@@ -503,7 +534,22 @@ export default function App() {
   };
 
   const handleRestoreState = (restored: AppState) => {
-    setState(restored);
+    setState({
+      ...restored,
+      school: {
+        ...restored.school,
+        semester: normalizeSemester(restored.school?.semester)
+      },
+      documents: Array.isArray(restored.documents)
+        ? restored.documents.map((doc) => ({
+            ...doc,
+            semester: normalizeSemester(doc.semester),
+            schoolSnapshot: doc.schoolSnapshot
+              ? { ...doc.schoolSnapshot, semester: normalizeSemester(doc.schoolSnapshot.semester) }
+              : doc.schoolSnapshot
+          }))
+        : restored.documents
+    });
   };
 
   const handleResetSeedData = () => {
@@ -648,10 +694,10 @@ export default function App() {
     const doc: SavedDocument = {
       id: `doc_nilai_kelas_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       type: 'nilai-kelas',
-      title: `Input Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${state.school.semester}`,
+      title: `Input Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${formatSemesterLabel(state.school.semester)}`,
       createdAt: new Date().toISOString(),
       className: activeClass,
-      semester: state.school.semester,
+      semester: normalizeSemester(state.school.semester),
       tahun: state.school.tahun,
       studentCount: currentClassStudents.length,
       classAvg: stats.avg,
@@ -724,10 +770,10 @@ export default function App() {
     const doc: SavedDocument = {
       id: `doc_rekap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       type: 'rekap-kelas',
-      title: `Rekap Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${state.school.semester}`,
+      title: `Rekap Nilai Kelas ${ROMAN_CLASS[activeClass] || activeClass} – ${formatSemesterLabel(state.school.semester)}`,
       createdAt: new Date().toISOString(),
       className: activeClass,
-      semester: state.school.semester,
+      semester: normalizeSemester(state.school.semester),
       tahun: state.school.tahun,
       studentCount: currentClassStudents.length,
       classAvg: stats.avg,
@@ -936,11 +982,11 @@ export default function App() {
         onLogout={handleLogoutClick}
       />
 
-      {/* Content Shell offset when sidebar is open on desktop */}
+      {/* Content Shell offset when sidebar is open on tablet/desktop */}
       <div
-        className={`print-shell-inner min-h-screen flex flex-col flex-1 ${
-          isSidebarOpen ? 'lg:pl-[264px]' : ''
-        } print:pl-0 print:bg-white print:min-h-0 print:block`}
+        className={`print-shell-inner min-h-screen w-full max-w-full overflow-x-hidden flex flex-col flex-1 ${
+          isSidebarOpen ? 'md:pl-[264px]' : ''
+        } print:pl-0 print:bg-white print:min-h-0 print:block print:overflow-visible`}
       >
         {/* App Header (Hidden on Print) */}
         <Header
@@ -957,7 +1003,7 @@ export default function App() {
         />
 
         {/* Main Content Area (Hidden on Print) */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-6 min-w-0 no-print">
         {activeTab === 'rekap' && (
           <RekapView
             students={currentClassStudents}
@@ -1249,7 +1295,7 @@ export default function App() {
       <OfflineIndicator />
 
       {/* Footer (Hidden on Print) */}
-      <footer className="border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 py-4 text-center text-xs text-stone-500 dark:text-stone-400 no-print mt-auto">
+      <footer className="border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 py-4 pb-20 md:pb-4 text-center text-xs text-stone-500 dark:text-stone-400 no-print mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             {state.school.yayasan} · {state.school.nama} (NSM: {state.school.nsm})
@@ -1259,6 +1305,14 @@ export default function App() {
           </span>
         </div>
       </footer>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        onOpenMenu={() => setIsSidebarOpen(true)}
+        isMenuOpen={isSidebarOpen && isMobileViewport}
+      />
       </div>
     </div>
   );

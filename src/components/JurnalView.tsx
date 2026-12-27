@@ -637,17 +637,17 @@ export const JurnalView: React.FC<JurnalViewProps> = ({
       )}
 
       {/* Filter and Search Bar */}
-      <div className="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200 dark:border-stone-800 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200 dark:border-stone-800 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 w-full lg:w-auto">
           {/* Search */}
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="w-3.5 h-3.5 text-stone-400 dark:text-stone-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Cari siswa/materi..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 w-44 sm:w-52"
+              className="pl-8 pr-3 py-2 md:py-1.5 min-h-[44px] md:min-h-0 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 w-full sm:w-52"
             />
           </div>
 
@@ -655,7 +655,7 @@ export const JurnalView: React.FC<JurnalViewProps> = ({
           <select
             value={filterStudentId}
             onChange={(e) => setFilterStudentId(e.target.value)}
-            className="py-1.5 px-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-700 dark:text-stone-200 focus:outline-emerald-700 dark:focus:outline-emerald-500 max-w-[170px]"
+            className="min-h-[44px] md:min-h-0 w-full sm:w-auto sm:max-w-[200px] py-2 md:py-1.5 px-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-700 dark:text-stone-200 focus:outline-emerald-700 dark:focus:outline-emerald-500"
           >
             <option value="all">Semua Siswa</option>
             {students.map((s) => (
@@ -669,7 +669,7 @@ export const JurnalView: React.FC<JurnalViewProps> = ({
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="py-1.5 px-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-700 dark:text-stone-200 focus:outline-emerald-700 dark:focus:outline-emerald-500"
+            className="min-h-[44px] md:min-h-0 w-full sm:w-auto py-2 md:py-1.5 px-2.5 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-700 dark:text-stone-200 focus:outline-emerald-700 dark:focus:outline-emerald-500"
           >
             <option value="all">Semua Jenis</option>
             <option value="ziyadah">Ziyadah</option>
@@ -678,19 +678,19 @@ export const JurnalView: React.FC<JurnalViewProps> = ({
           </select>
 
           {/* Date filter */}
-          <div className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-stone-400 dark:text-stone-500" />
+          <div className="flex items-center gap-1.5 w-full sm:w-auto">
+            <Calendar className="w-3.5 h-3.5 text-stone-400 dark:text-stone-500 shrink-0" />
             <input
               type="date"
               value={filterDate}
               onChange={(e) => setFilterDate(e.target.value)}
-              className="py-1 px-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-700 dark:text-stone-200 text-xs focus:outline-emerald-700 dark:focus:outline-emerald-500"
+              className="flex-1 sm:flex-initial min-h-[44px] md:min-h-0 py-1.5 md:py-1 px-2 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-700 dark:text-stone-200 text-xs focus:outline-emerald-700 dark:focus:outline-emerald-500"
             />
             {filterDate && (
               <button
                 type="button"
                 onClick={() => setFilterDate('')}
-                className="text-[11px] text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 font-medium underline cursor-pointer"
+                className="min-h-[44px] md:min-h-0 px-2 text-[11px] text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium underline cursor-pointer"
               >
                 Reset
               </button>
@@ -698,14 +698,95 @@ export const JurnalView: React.FC<JurnalViewProps> = ({
           </div>
         </div>
 
-        <div className="text-stone-500 dark:text-stone-400 font-medium">
+        <div className="text-stone-500 dark:text-stone-400 font-medium shrink-0">
           Ditemukan <b className="text-stone-900 dark:text-stone-100">{filteredEntries.length}</b> catatan setoran
         </div>
       </div>
 
-      {/* Journal Table */}
+      {/* Journal Table / Mobile Cards */}
       <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-stone-100 dark:divide-stone-800">
+          {filteredEntries.length > 0 ? (
+            filteredEntries.map((item) => (
+              <div key={item.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-stone-900 dark:text-stone-100 break-words">
+                      {item.studentNama}
+                    </div>
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400 tabular-nums mt-0.5">
+                      {item.tanggal}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                        item.tipe === 'ziyadah'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                          : item.tipe === 'murojaah'
+                          ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800'
+                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                      }`}
+                    >
+                      {item.tipe === 'ziyadah' ? 'Ziyadah' : item.tipe === 'murojaah' ? "Muroja'ah" : 'Fashohati'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteJournalEntry(item.id)}
+                      aria-label="Hapus Catatan Ini"
+                      className="min-w-[40px] min-h-[40px] flex items-center justify-center text-stone-400 hover:text-rose-600 rounded-xl bg-stone-50 dark:bg-stone-800 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-stone-50 dark:bg-stone-800/60 rounded-xl p-2.5 flex items-center justify-between gap-2 border border-stone-100 dark:border-stone-800">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-stone-800 dark:text-stone-100 break-words">
+                      {item.surahOrJilid}
+                    </div>
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {item.ayatOrHalaman}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 space-y-1">
+                    <div className="text-sm font-bold tabular-nums text-stone-900 dark:text-stone-100">
+                      {item.nilai !== null ? item.nilai : '–'}
+                    </div>
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        item.status === 'Lancar'
+                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                          : item.status === 'Kurang Lancar'
+                          ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                          : item.status === 'Mengulang'
+                          ? 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300'
+                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+                </div>
+
+                {item.catatan && (
+                  <p className="text-xs text-stone-600 dark:text-stone-400 italic">
+                    {item.catatan}
+                  </p>
+                )}
+              </div>
+            ))
+          ) : (
+            <div className="py-10 px-4 text-center text-xs text-stone-400 dark:text-stone-500 italic">
+              Belum ada catatan jurnal setoran untuk filter ini.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop & Tablet Table */}
+        <div className="hidden md:block overflow-x-auto max-w-full">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-stone-50 dark:bg-stone-800/80 text-stone-600 dark:text-stone-400 uppercase text-[10px] tracking-wider border-b border-stone-200 dark:border-stone-800 font-semibold">

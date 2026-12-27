@@ -12,7 +12,7 @@ import { PAPER_DIMENSIONS, RaportWatermarkLayer, resolveRaportBg } from './Rapor
 import { KopSuratHeader, resolveKopConfig } from './KopSuratHeader';
 import { PWAInstallButton } from './PWAInstallButton';
 import { downloadJsonBackup } from '../utils/storage';
-import { getSurahTargetCount } from '../utils/calculations';
+import { getSurahTargetCount, normalizeSemester } from '../utils/calculations';
 import { googleSignIn, initAuth, getAccessToken } from '../utils/googleAuth';
 import { exportStateToGoogleSheets, importStateFromGoogleSheets } from '../utils/sheetsService';
 import {
@@ -1512,31 +1512,18 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block font-semibold text-stone-600 dark:text-stone-400">Semester</label>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => handleFieldChange('semester', 'I (Satu) / Ganjil')}
-                  className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded hover:bg-emerald-100 cursor-pointer"
-                >
-                  Smt I (Ganjil)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleFieldChange('semester', 'II (Dua) / Genap')}
-                  className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded hover:bg-emerald-100 cursor-pointer"
-                >
-                  Smt II (Genap)
-                </button>
-              </div>
-            </div>
-            <input
-              type="text"
-              value={school.semester}
-              onChange={(e) => handleFieldChange('semester', e.target.value)}
-              className="w-full py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 font-semibold"
-            />
+            <label htmlFor="settings-semester-select" className="block font-semibold text-stone-600 dark:text-stone-400 mb-1">
+              Semester
+            </label>
+            <select
+              id="settings-semester-select"
+              value={normalizeSemester(school.semester)}
+              onChange={(e) => handleFieldChange('semester', normalizeSemester(e.target.value))}
+              className="w-full py-2 px-3 bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-xl focus:outline-emerald-700 dark:focus:outline-emerald-500 font-semibold cursor-pointer"
+            >
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+            </select>
           </div>
 
           <div>
@@ -1593,7 +1580,7 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
         </div>
 
         {/* Class Selection Tabs (1 - 6) */}
-        <div className="flex flex-wrap gap-2 mb-6 border-b border-stone-100 dark:border-stone-800 pb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-6 border-b border-stone-100 dark:border-stone-800 pb-4">
           {(['1', '2', '3', '4', '5', '6'] as const).map((cls) => {
             const isSelected = selectedTargetClass === cls;
             const t = targets[cls] || { targetJilid: '-', targetHafalanSurah: '-' };
@@ -1602,9 +1589,9 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
                 key={cls}
                 type="button"
                 onClick={() => setSelectedTargetClass(cls)}
-                className={`flex-1 min-w-[130px] p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`w-full min-h-[44px] p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-500 dark:border-emerald-500 ring-2 ring-emerald-500/20'
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-amber-500 dark:border-amber-400 ring-2 ring-emerald-500/20'
                     : 'bg-stone-50 dark:bg-stone-800/70 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
                 }`}
               >
