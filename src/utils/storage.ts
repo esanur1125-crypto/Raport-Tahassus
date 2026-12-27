@@ -1,6 +1,7 @@
 import { AppState, Student } from '../types';
 import { SEED_DATA, DEFAULT_LOGO_MADRASAH, DEFAULT_RAPORT_BG, DEFAULT_KOP_CONFIG } from '../data/seedData';
 import { calculateStudent, formatScore } from './calculations';
+import { getDefaultMurojaahLinks, normalizeMurojaahLinks } from './murojaahLinks';
 
 const STORAGE_KEY = 'raport-tahassus-mi-syuriyah-v3';
 
@@ -80,7 +81,8 @@ export function loadAppState(): AppState {
           journal: Array.isArray(parsed.journal) ? parsed.journal : SEED_DATA.journal,
           attendance: Array.isArray(parsed.attendance) ? parsed.attendance : SEED_DATA.attendance,
           targets: resolvedTargets,
-          documents: Array.isArray(parsed.documents) ? parsed.documents : []
+          documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+          murojaahLinks: normalizeMurojaahLinks(parsed.murojaahLinks)
         };
       }
     }
@@ -93,7 +95,9 @@ export function loadAppState(): AppState {
   }
 
   // Clone seed data
-  return JSON.parse(JSON.stringify(SEED_DATA));
+  const fresh = JSON.parse(JSON.stringify(SEED_DATA)) as AppState;
+  fresh.murojaahLinks = getDefaultMurojaahLinks();
+  return fresh;
 }
 
 export function saveAppState(state: AppState): void {

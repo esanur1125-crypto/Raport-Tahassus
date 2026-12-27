@@ -12,7 +12,8 @@ import {
   X,
   PanelLeftClose,
   Sun,
-  Moon
+  Moon,
+  QrCode
 } from 'lucide-react';
 
 export interface NavItem {
@@ -25,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'rekap', label: 'Rekap Kelas', icon: LayoutGrid },
   { id: 'nilai', label: 'Input Nilai', icon: PenLine },
   { id: 'jurnal', label: 'Jurnal Hafalan', icon: BookOpenCheck },
+  { id: 'murojaah-links', label: "Link Muroja'ah", icon: QrCode },
   { id: 'absensi', label: 'Absensi', icon: UserCheck },
   { id: 'siswa', label: 'Data Siswa', icon: Users },
   { id: 'raport', label: 'Raport Resmi', icon: FileText },

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, X, Smartphone, Share, PlusSquare, Monitor } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useBackOverlay } from '../hooks/useHistoryBack';
 
 interface PWAInstallButtonProps {
   variant?: 'header' | 'full';
@@ -13,6 +14,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+
+  useBackOverlay(showGuide, () => setShowGuide(false), 'pwa-guide-modal');
 
   if (isInstalled) {
     if (variant === 'full') {

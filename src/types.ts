@@ -130,6 +130,14 @@ export interface SavedDocument {
   note?: string;
 }
 
+export interface MurojaahClassLink {
+  className: string; // '1'..'6'
+  code: string; // e.g. 'MRJ-K4-6M2V'
+  active: boolean;
+  title?: string;
+  updatedAt: string;
+}
+
 export interface AppState {
   school: SchoolInfo;
   classes: Record<string, Student[]>;
@@ -138,6 +146,7 @@ export interface AppState {
   attendance: AttendanceDay[];
   targets: Record<string, ClassTarget>;
   documents?: SavedDocument[];
+  murojaahLinks?: Record<string, MurojaahClassLink>;
 }
 
 export interface StudentCalc {

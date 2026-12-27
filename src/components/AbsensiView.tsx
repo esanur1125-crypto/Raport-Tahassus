@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Student, SchoolInfo, AttendanceDay, AttendanceStatus } from '../types';
+import { useBackOverlay } from '../hooks/useHistoryBack';
 import {
   Calendar,
   CheckCircle,
@@ -44,6 +45,7 @@ export const AbsensiView: React.FC<AbsensiViewProps> = ({
   const todayStr = new Date().toISOString().slice(0, 10);
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [showPrintModal, setShowPrintModal] = useState(false);
+  useBackOverlay(showPrintModal, () => setShowPrintModal(false), 'absensi-print-modal');
   const [printPeriodType, setPrintPeriodType] = useState<'harian' | 'mingguan' | 'bulanan'>('harian');
   const [printDate, setPrintDate] = useState<string>(todayStr);
 

@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { AppState, Student, SchoolInfo, JournalEntry, AttendanceDay, ClassTarget, SavedDocument } from './types';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useBackOverlay, consumeOverlayEntry, consumePopstateForOverlays } from './hooks/useHistoryBack';
+import { AppState, Student, SchoolInfo, JournalEntry, AttendanceDay, ClassTarget, SavedDocument, MurojaahClassLink } from './types';
 import { loadAppState, saveAppState, ParsedImportStudent } from './utils/storage';
+import { normalizeMurojaahLinks } from './utils/murojaahLinks';
 import { calculateStudent, calculateClassStats } from './utils/calculations';
 import { SEED_DATA, DEFAULT_CLASS_TARGETS, ROMAN_CLASS } from './data/seedData';
 import { initAuth, googleSignIn, logout } from './utils/googleAuth';
@@ -14,6 +16,9 @@ import { AbsensiView } from './components/AbsensiView';
 import { SiswaView } from './components/SiswaView';
 import { RaportView } from './components/RaportView';
 import { DokumenView } from './components/DokumenView';
+import { MurojaahLinksView } from './components/MurojaahLinksView';
+import { MurojaahPublicForm } from './components/MurojaahPublicForm';
+import { MurojaahQrPrintDocument } from './components/MurojaahQrPrintDocument';
 import { SetelanView } from './components/SetelanView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { RaportDocument } from './components/RaportDocument';
@@ -42,7 +47,8 @@ type PrintType =
   | 'saved-raport'
   | 'saved-nilai'
   | 'saved-nilai-kelas'
-  | 'saved-rekap';
+  | 'saved-rekap'
+  | 'murojaah-qr';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
@@ -50,8 +56,136 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>('rekap');
   const [selectedStudentIds, setSelectedStudentIds] = useState<Record<string, string>>({});
   const [savedIndicator, setSavedIndicator] = useState(false);
+  const [activeMurojaahCode, setActiveMurojaahCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('murojaah');
+    return code ? code.trim().toUpperCase() : null;
+  });
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  // Track mobile/desktop viewport so only the mobile drawer participates in Back history
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileViewport(window.innerWidth < 1024);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const closeMobileSidebar = useCallback(() => {
+    setIsSidebarOpen(false);
+  }, []);
+
+  useBackOverlay(isSidebarOpen && isMobileViewport, closeMobileSidebar, 'mobile-sidebar');
+
+  // Initialize root history entry and listen to browser/hardware Back button (popstate)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCode = params.get('murojaah')?.trim().toUpperCase();
+
+    try {
+      if (initialCode) {
+        if (window.history.state?.kind !== 'murojaah') {
+          window.history.replaceState(
+            {
+              __appHistory: true,
+              kind: 'murojaah',
+              code: initialCode,
+              tab: 'rekap',
+              external: true
+            },
+            '',
+            window.location.href
+          );
+        }
+      } else if (!window.history.state?.__appHistory) {
+        window.history.replaceState(
+          {
+            __appHistory: true,
+            kind: 'tab',
+            tab: 'rekap',
+            root: true
+          },
+          '',
+          window.location.pathname
+        );
+      }
+    } catch {
+      // Ignore restricted history environments
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const overlayOutcome = consumePopstateForOverlays();
+      if (overlayOutcome !== 'none') {
+        return;
+      }
+
+      const nextState = event.state;
+      if (nextState && nextState.kind === 'murojaah' && nextState.code) {
+        setActiveMurojaahCode(String(nextState.code).trim().toUpperCase());
+        return;
+      }
+
+      if (nextState && nextState.kind === 'tab' && typeof nextState.tab === 'string') {
+        setActiveMurojaahCode(null);
+        setActiveTab(nextState.tab);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      // Fallback to Home (rekap)
+      setActiveMurojaahCode(null);
+      setActiveTab('rekap');
+      window.scrollTo({ top: 0 });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const handleTabChange = useCallback(
+    (newTab: string) => {
+      if (newTab === activeTab) {
+        if (isMobileViewport && isSidebarOpen) {
+          setIsSidebarOpen(false);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const replacedSidebar = consumeOverlayEntry('mobile-sidebar');
+      if (replacedSidebar) {
+        setIsSidebarOpen(false);
+      }
+
+      try {
+        const nextState = {
+          __appHistory: true,
+          kind: 'tab',
+          tab: newTab,
+          root: false
+        };
+        if (replacedSidebar) {
+          window.history.replaceState(nextState, '', window.location.pathname);
+        } else {
+          window.history.pushState(nextState, '', window.location.pathname);
+        }
+      } catch {
+        // Ignore restricted history environments
+      }
+
+      setActiveTab(newTab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [activeTab, isMobileViewport, isSidebarOpen]
   );
 
   // Auth states
@@ -227,8 +361,7 @@ export default function App() {
 
   const handleSelectStudentAndTab = (studentId: string, targetTab: 'raport' | 'nilai') => {
     handleSelectStudentId(studentId);
-    setActiveTab(targetTab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    handleTabChange(targetTab);
   };
 
   const handleUpdateStudent = (updated: Student) => {
@@ -620,6 +753,92 @@ export default function App() {
     }, 150);
   };
 
+  // Muroja'ah unique class links handlers
+  const murojaahLinks = normalizeMurojaahLinks(state.murojaahLinks);
+
+  const handleUpdateClassMurojaahLink = (className: string, updated: MurojaahClassLink) => {
+    setState((prev) => ({
+      ...prev,
+      murojaahLinks: {
+        ...normalizeMurojaahLinks(prev.murojaahLinks),
+        [className]: updated
+      }
+    }));
+  };
+
+  const handleOpenMurojaahForm = (code: string) => {
+    const cleanCode = code.trim().toUpperCase();
+    try {
+      const nextUrl = `${window.location.pathname}?murojaah=${encodeURIComponent(cleanCode)}`;
+      window.history.pushState(
+        {
+          __appHistory: true,
+          kind: 'murojaah',
+          code: cleanCode,
+          tab: activeTab,
+          external: false
+        },
+        '',
+        nextUrl
+      );
+    } catch {
+      // ignore history restrictions
+    }
+    setActiveMurojaahCode(cleanCode);
+  };
+
+  const handleExitMurojaahForm = () => {
+    try {
+      if (window.history.state?.kind === 'murojaah' && !window.history.state?.external) {
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(
+        {
+          __appHistory: true,
+          kind: 'tab',
+          tab: 'rekap',
+          root: true
+        },
+        '',
+        window.location.pathname
+      );
+    } catch {
+      // ignore history restrictions
+    }
+    setActiveMurojaahCode(null);
+    setActiveTab('rekap');
+  };
+
+  const handlePrintAllMurojaahQr = () => {
+    setPrintType('murojaah-qr');
+    setTimeout(() => {
+      window.print();
+    }, 250);
+  };
+
+  // Direct student/parent Muroja'ah form route via ?murojaah=CODE (no login required)
+  if (activeMurojaahCode) {
+    const matchedLink =
+      Object.values(murojaahLinks).find(
+        (l) => l.code.toUpperCase() === activeMurojaahCode.toUpperCase()
+      ) || null;
+    const classStudents = matchedLink ? state.classes[matchedLink.className] || [] : [];
+    return (
+      <MurojaahPublicForm
+        link={matchedLink}
+        code={activeMurojaahCode}
+        school={state.school}
+        students={classStudents}
+        surahList={state.surah}
+        onSubmitEntry={(entry) => {
+          handleAddJournalEntry(entry);
+        }}
+        onExit={handleExitMurojaahForm}
+      />
+    );
+  }
+
   if (authChecking) {
     return (
       <div className="min-h-screen bg-stone-900 flex items-center justify-center text-stone-100 font-body">
@@ -708,7 +927,7 @@ export default function App() {
         activeClass={activeClass}
         onClassChange={setActiveClass}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
         theme={theme}
@@ -781,6 +1000,19 @@ export default function App() {
             onAddJournalEntry={handleAddJournalEntry}
             onDeleteJournalEntry={handleDeleteJournalEntry}
             onPrintJurnal={handlePrintJurnal}
+            onOpenMurojaahLinks={() => handleTabChange('murojaah-links')}
+          />
+        )}
+
+        {activeTab === 'murojaah-links' && (
+          <MurojaahLinksView
+            links={murojaahLinks}
+            classes={state.classes}
+            school={state.school}
+            activeClass={activeClass}
+            onUpdateClassLink={handleUpdateClassMurojaahLink}
+            onOpenPublicForm={handleOpenMurojaahForm}
+            onPrintAllQr={handlePrintAllMurojaahQr}
           />
         )}
 
@@ -818,10 +1050,7 @@ export default function App() {
             onTriggerBatchPrint={handleTriggerBatchRaportPrint}
             onTriggerSinglePrint={handleTriggerSingleRaportPrint}
             onUpdateSchool={handleUpdateSchool}
-            onOpenSettings={() => {
-              setActiveTab('setelan');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onOpenSettings={() => handleTabChange('setelan')}
             onSaveRaportDoc={handleSaveRaportDoc}
             onSaveClassRaportsDoc={handleSaveClassRaportsDoc}
           />
@@ -1004,6 +1233,14 @@ export default function App() {
             className={savedPrintDoc.className}
             target={savedPrintDoc.targetSnapshot}
             surahList={savedPrintDoc.surahListSnapshot}
+          />
+        )}
+
+        {printType === 'murojaah-qr' && (
+          <MurojaahQrPrintDocument
+            links={murojaahLinks}
+            classes={state.classes}
+            school={state.school}
           />
         )}
       </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Student, ScoreTuple, ClassTarget } from '../types';
 import { calculateStudent, formatScore, getPredikat, getSurahAverage, getPredikatBadgeClass, checkTargetAchievement } from '../utils/calculations';
 import { JILID_OPTIONS } from '../data/seedData';
+import { useBackOverlay } from '../hooks/useHistoryBack';
 import { ChevronLeft, ChevronRight, Sparkles, Trash2, CheckCircle2, Target, Printer, BookmarkPlus } from 'lucide-react';
 
 interface NilaiViewProps {
@@ -33,6 +34,7 @@ export const NilaiView: React.FC<NilaiViewProps> = ({
 }) => {
   const [quickScoreVal, setQuickScoreVal] = useState<number>(80);
   const [showBatchModal, setShowBatchModal] = useState(false);
+  useBackOverlay(showBatchModal, () => setShowBatchModal(false), 'nilai-batch-modal');
   const [saveToast, setSaveToast] = useState<string | null>(null);
 
   const currentIndex = students.findIndex((s) => s.id === currentStudentId);

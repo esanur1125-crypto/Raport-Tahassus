@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Student, SchoolInfo, JournalEntry, JournalType, JournalStatus } from '../types';
 import { JILID_OPTIONS } from '../data/seedData';
+import { useBackOverlay } from '../hooks/useHistoryBack';
 import {
   PlusCircle,
   Printer,
@@ -13,7 +14,8 @@ import {
   CalendarDays,
   CalendarRange,
   X,
-  FileSpreadsheet
+  FileSpreadsheet,
+  QrCode
 } from 'lucide-react';
 import {
   formatIndoDate,
@@ -39,6 +41,7 @@ interface JurnalViewProps {
   onAddJournalEntry: (entry: Omit<JournalEntry, 'id'>) => void;
   onDeleteJournalEntry: (id: string) => void;
   onPrintJurnal: (config: JurnalPrintConfig) => void;
+  onOpenMurojaahLinks?: () => void;
 }
 
 export const JurnalView: React.FC<JurnalViewProps> = ({
@@ -49,10 +52,13 @@ export const JurnalView: React.FC<JurnalViewProps> = ({
   surahList,
   onAddJournalEntry,
   onDeleteJournalEntry,
-  onPrintJurnal
+  onPrintJurnal,
+  onOpenMurojaahLinks
 }) => {
   const [formOpen, setFormOpen] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
+  useBackOverlay(formOpen, () => setFormOpen(false), 'jurnal-form-panel');
+  useBackOverlay(showPrintModal, () => setShowPrintModal(false), 'jurnal-print-modal');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [filterStudentId, setFilterStudentId] = useState<string>('all');
@@ -205,6 +211,18 @@ export const JurnalView: React.FC<JurnalViewProps> = ({
             <PlusCircle className="w-4 h-4" />
             <span>{formOpen ? 'Tutup Formulir' : 'Catat Setoran Baru'}</span>
           </button>
+
+          {onOpenMurojaahLinks && (
+            <button
+              type="button"
+              onClick={onOpenMurojaahLinks}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-xl transition-colors cursor-pointer shadow-2xs"
+              title="Lihat kode unik, link setoran, dan unduh QR Code muroja'ah per kelas"
+            >
+              <QrCode className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+              <span>Link &amp; QR Muroja'ah</span>
+            </button>
+          )}
 
           {/* Quick Print Group: Harian, Mingguan, Bulanan */}
           <div className="inline-flex items-center rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 p-0.5 shadow-2xs">

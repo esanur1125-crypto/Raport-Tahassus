@@ -7,6 +7,7 @@ import { NilaiInputStudentPrintDocument } from './NilaiInputStudentPrintDocument
 import { NilaiInputClassPrintDocument } from './NilaiInputClassPrintDocument';
 import { RekapNilaiPrintDocument } from './RekapNilaiPrintDocument';
 import { generateAndDownloadPdf } from '../utils/pdfGenerator';
+import { useBackOverlay } from '../hooks/useHistoryBack';
 import {
   FolderArchive,
   Search,
@@ -66,6 +67,7 @@ export const DokumenView: React.FC<DokumenViewProps> = ({
   const [filterType, setFilterType] = useState<'all' | SavedDocumentType>('all');
   const [filterClass, setFilterClass] = useState<string>('all');
   const [previewDoc, setPreviewDoc] = useState<SavedDocument | null>(null);
+  useBackOverlay(Boolean(previewDoc), () => setPreviewDoc(null), 'dokumen-preview-modal');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [toast, setToast] = useState<string | null>(null);

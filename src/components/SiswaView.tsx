@@ -8,6 +8,7 @@ import {
   ParsedImportStudent
 } from '../utils/storage';
 import { UploadSiswaModal } from './UploadSiswaModal';
+import { useBackOverlay } from '../hooks/useHistoryBack';
 import { UserPlus, Trash2, Download, Search, Users, Upload, FileSpreadsheet, Layers, ChevronDown, Check } from 'lucide-react';
 
 interface SiswaViewProps {
@@ -31,6 +32,8 @@ export const SiswaView: React.FC<SiswaViewProps> = ({
   const [armedDeleteId, setArmedDeleteId] = useState<string | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showTemplateMenu, setShowTemplateMenu] = useState(false);
+  useBackOverlay(showUploadModal, () => setShowUploadModal(false), 'siswa-upload-modal');
+  useBackOverlay(showTemplateMenu, () => setShowTemplateMenu(false), 'siswa-template-menu');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const templateMenuRef = useRef<HTMLDivElement>(null);
 
@@ -57,6 +60,7 @@ export const SiswaView: React.FC<SiswaViewProps> = ({
   const [newJilid, setNewJilid] = useState('');
   const [newHafalan, setNewHafalan] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  useBackOverlay(formOpen, () => setFormOpen(false), 'siswa-form-panel');
 
   const maleCount = students.filter((s) => s.jk === 'L').length;
   const femaleCount = students.filter((s) => s.jk === 'P').length;
