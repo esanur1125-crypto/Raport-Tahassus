@@ -13,7 +13,7 @@ import { KopSuratHeader, resolveKopConfig } from './KopSuratHeader';
 import { PWAInstallButton } from './PWAInstallButton';
 import { downloadJsonBackup } from '../utils/storage';
 import { getSurahTargetCount, normalizeSemester } from '../utils/calculations';
-import { googleSignIn, initAuth, getAccessToken } from '../utils/googleAuth';
+import { googleSignIn, initAuth, getAccessToken } from '../utils/supabaseAuth';
 import { exportStateToGoogleSheets, importStateFromGoogleSheets } from '../utils/sheetsService';
 import {
   Building2,
@@ -277,10 +277,14 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
     setSheetsErr(null);
     setSheetsLoading(true);
     try {
-      await googleSignIn();
-      setIsGoogleAuthed(true);
-      setSheetsMsg('Berhasil masuk dengan akun Google.');
-      setTimeout(() => setSheetsMsg(null), 3000);
+      const res = await googleSignIn();
+      if (res) {
+        setIsGoogleAuthed(true);
+        setSheetsMsg('Berhasil masuk dengan akun Google.');
+        setTimeout(() => setSheetsMsg(null), 3000);
+      } else {
+        setSheetsMsg('Mengarahkan ke halaman login Google...');
+      }
     } catch (err: any) {
       setSheetsErr(err?.message || 'Gagal masuk dengan Google.');
     } finally {

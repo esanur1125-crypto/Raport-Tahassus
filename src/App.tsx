@@ -5,7 +5,14 @@ import { loadAppState, saveAppState, ParsedImportStudent } from './utils/storage
 import { normalizeMurojaahLinks } from './utils/murojaahLinks';
 import { calculateStudent, calculateClassStats, normalizeSemester, formatSemesterLabel } from './utils/calculations';
 import { SEED_DATA, DEFAULT_CLASS_TARGETS, ROMAN_CLASS } from './data/seedData';
-import { initAuth, googleSignIn, logout } from './utils/googleAuth';
+import {
+  initAuth,
+  signInWithEmail,
+  signUpWithEmail,
+  googleSignIn,
+  logout,
+  AppAuthUser
+} from './utils/supabaseAuth';
 import { loadUserStateFromCloud, saveUserStateToCloud } from './utils/cloudStorage';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -189,12 +196,16 @@ export default function App() {
     [activeTab, isMobileViewport, isSidebarOpen]
   );
 
-  // Auth states
-  const [authUser, setAuthUser] = useState<any>(null);
-  const [isGuest, setIsGuest] = useState<boolean>(() => localStorage.getItem('raport_tahassus_guest') === 'true');
+  // Auth states (Supabase Auth)
+  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(true);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [emailInput, setEmailInput] = useState<string>('');
+  const [passwordInput, setPasswordInput] = useState<string>('');
+  const [fullNameInput, setFullNameInput] = useState<string>('');
 
   useEffect(() => {
     const unsub = initAuth(
@@ -298,7 +309,7 @@ export default function App() {
       setSavedIndicator(false);
       if (authUser?.uid) {
         try {
-          await saveUserStateToCloud(authUser.uid, state);
+          await saveUserStateToCloud(authUser.uid, state, authUser.email);
         } catch (err) {
           console.error('Cloud auto-save error:', err);
         }
@@ -306,34 +317,63 @@ export default function App() {
     }, 1800);
   }, [state, authUser]);
 
+  const applyCloudState = (cloudState: AppState) => {
+    setState({
+      ...cloudState,
+      school: {
+        ...cloudState.school,
+        semester: normalizeSemester(cloudState.school?.semester)
+      },
+      documents: Array.isArray(cloudState.documents)
+        ? cloudState.documents.map((doc) => ({
+            ...doc,
+            semester: normalizeSemester(doc.semester),
+            schoolSnapshot: doc.schoolSnapshot
+              ? { ...doc.schoolSnapshot, semester: normalizeSemester(doc.schoolSnapshot.semester) }
+              : doc.schoolSnapshot
+          }))
+        : cloudState.documents
+    });
+  };
+
+  const handleEmailAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthNotice(null);
+    setAuthLoading(true);
+    try {
+      if (authMode === 'login') {
+        const res = await signInWithEmail(emailInput, passwordInput);
+        setAuthUser(res.user);
+        const cloudState = await loadUserStateFromCloud(res.user.uid);
+        if (cloudState) applyCloudState(cloudState);
+      } else {
+        const res = await signUpWithEmail(emailInput, passwordInput, fullNameInput);
+        if (res.needsVerification) {
+          setAuthNotice('Pendaftaran berhasil! Silakan cek kotak masuk email Anda untuk verifikasi sebelum masuk.');
+          setAuthMode('login');
+          setPasswordInput('');
+        } else if (res.user) {
+          setAuthUser(res.user);
+        }
+      }
+    } catch (err: any) {
+      setAuthError(err?.message || 'Gagal melakukan autentikasi.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const handleLoginClick = async () => {
     setAuthError(null);
+    setAuthNotice(null);
     setAuthLoading(true);
     try {
       const res = await googleSignIn();
       if (res) {
         setAuthUser(res.user);
-        setIsGuest(false);
-        localStorage.removeItem('raport_tahassus_guest');
         const cloudState = await loadUserStateFromCloud(res.user.uid);
-        if (cloudState) {
-          setState({
-            ...cloudState,
-            school: {
-              ...cloudState.school,
-              semester: normalizeSemester(cloudState.school?.semester)
-            },
-            documents: Array.isArray(cloudState.documents)
-              ? cloudState.documents.map((doc) => ({
-                  ...doc,
-                  semester: normalizeSemester(doc.semester),
-                  schoolSnapshot: doc.schoolSnapshot
-                    ? { ...doc.schoolSnapshot, semester: normalizeSemester(doc.schoolSnapshot.semester) }
-                    : doc.schoolSnapshot
-                }))
-              : cloudState.documents
-          });
-        }
+        if (cloudState) applyCloudState(cloudState);
       }
     } catch (err: any) {
       setAuthError(err?.message || 'Gagal masuk dengan Google.');
@@ -342,19 +382,12 @@ export default function App() {
     }
   };
 
-  const handleGuestLogin = () => {
-    localStorage.setItem('raport_tahassus_guest', 'true');
-    setIsGuest(true);
-  };
-
   const handleLogoutClick = async () => {
     try {
       await logout();
     } catch {
       // ignore
     }
-    localStorage.removeItem('raport_tahassus_guest');
-    setIsGuest(false);
     setAuthUser(null);
   };
 
@@ -896,68 +929,166 @@ export default function App() {
     );
   }
 
-  if (!authUser && !isGuest) {
+  if (!authUser) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-stone-900 via-stone-950 to-emerald-950 flex items-center justify-center p-4 text-stone-100 font-body">
-        <div className="max-w-md w-full bg-stone-900/90 backdrop-blur-xl border border-stone-800 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
-          <div className="w-28 h-28 flex items-center justify-center mx-auto">
-            <img
-              src={state.school.appIcon && state.school.appIcon.startsWith('data:') ? state.school.appIcon : '/pwa-512x512.png'}
-              alt="Ikon Aplikasi Raport Tahassus MI Syuriyah"
-              className="w-full h-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
-            />
+        <div className="max-w-md w-full bg-stone-900/95 backdrop-blur-xl border border-amber-400/25 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
+          <div className="text-center space-y-3">
+            <div className="w-24 h-24 flex items-center justify-center mx-auto">
+              <img
+                src={state.school.appIcon && state.school.appIcon.startsWith('data:') ? state.school.appIcon : '/pwa-512x512.png'}
+                alt="Ikon Aplikasi Raport Tahassus MI Syuriyah"
+                className="w-full h-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase tracking-widest text-amber-300 font-bold block">
+                {state.school.yayasan}
+              </span>
+              <h1 className="font-display font-extrabold text-xl text-stone-100 uppercase tracking-tight">
+                {state.school.nama}
+              </h1>
+              <p className="text-xs text-stone-400 leading-relaxed">
+                Masuk dengan akun Supabase Anda untuk mengakses aplikasi.
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <span className="text-[11px] uppercase tracking-widest text-emerald-400 font-bold block">
-              {state.school.yayasan}
-            </span>
-            <h1 className="font-display font-extrabold text-xl text-stone-100 uppercase tracking-tight">
-              {state.school.nama}
-            </h1>
-            <p className="text-xs text-stone-400 leading-relaxed">
-              Silakan masuk menggunakan Akun Google Anda atau lanjutkan dalam mode offline untuk mengakses dan mengelola data raport, nilai siswa, jurnal, dan absensi.
-            </p>
+          {/* Mode Toggle: Masuk / Daftar */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-stone-950/70 rounded-2xl border border-stone-800">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError(null);
+                setAuthNotice(null);
+              }}
+              className={`min-h-[44px] text-xs font-bold rounded-xl transition-colors cursor-pointer ${
+                authMode === 'login'
+                  ? 'bg-emerald-700 text-white shadow-sm'
+                  : 'text-stone-400 hover:text-stone-200'
+              }`}
+            >
+              Masuk
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('register');
+                setAuthError(null);
+                setAuthNotice(null);
+              }}
+              className={`min-h-[44px] text-xs font-bold rounded-xl transition-colors cursor-pointer ${
+                authMode === 'register'
+                  ? 'bg-emerald-700 text-white shadow-sm'
+                  : 'text-stone-400 hover:text-stone-200'
+              }`}
+            >
+              Daftar Akun
+            </button>
           </div>
 
           {authError && (
-            <div className="p-3 bg-rose-950/60 border border-rose-800/80 rounded-xl text-xs text-rose-300 font-medium">
+            <div className="p-3 bg-rose-950/60 border border-rose-800/80 rounded-xl text-xs text-rose-300 font-medium text-left">
               {authError}
             </div>
           )}
 
-          <div className="space-y-3">
+          {authNotice && (
+            <div className="p-3 bg-emerald-950/70 border border-emerald-700/70 rounded-xl text-xs text-emerald-200 font-medium text-left">
+              {authNotice}
+            </div>
+          )}
+
+          {/* Email & Password Form */}
+          <form onSubmit={handleEmailAuthSubmit} className="space-y-3 text-left">
+            {authMode === 'register' && (
+              <div>
+                <label htmlFor="auth-fullname" className="block text-[11px] font-semibold text-stone-300 mb-1">
+                  Nama Lengkap
+                </label>
+                <input
+                  id="auth-fullname"
+                  type="text"
+                  value={fullNameInput}
+                  onChange={(e) => setFullNameInput(e.target.value)}
+                  placeholder="mis. Esa Nursyeh, S.Pd"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-950/70 border border-stone-700 focus:border-emerald-500 rounded-xl text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="auth-email" className="block text-[11px] font-semibold text-stone-300 mb-1">
+                Email
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="nama@email.com"
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-950/70 border border-stone-700 focus:border-emerald-500 rounded-xl text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="auth-password" className="block text-[11px] font-semibold text-stone-300 mb-1">
+                Kata Sandi
+              </label>
+              <input
+                id="auth-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="Minimal 6 karakter"
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-stone-950/70 border border-stone-700 focus:border-emerald-500 rounded-xl text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full min-h-[46px] py-3 px-6 bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 border border-amber-400/40 text-white font-bold rounded-2xl transition-all shadow-lg shadow-emerald-950/60 cursor-pointer disabled:opacity-50 text-sm"
+            >
+              {authLoading
+                ? 'Memproses...'
+                : authMode === 'login'
+                ? 'Masuk ke Aplikasi'
+                : 'Daftar Akun Baru'}
+            </button>
+          </form>
+
+          <div className="relative flex py-0.5 items-center">
+            <div className="flex-grow border-t border-stone-800" />
+            <span className="flex-shrink mx-3 text-stone-500 text-[10px] uppercase tracking-wider">Atau</span>
+            <div className="flex-grow border-t border-stone-800" />
+          </div>
+
+          <div>
             <button
               type="button"
               onClick={handleLoginClick}
               disabled={authLoading}
-              className="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-emerald-900/50 flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50 text-sm"
+              className="w-full min-h-[44px] py-2.5 px-5 bg-white hover:bg-stone-100 text-stone-800 font-semibold rounded-2xl transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 text-xs sm:text-sm"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                 <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.4l3.7 2.9C6.5 7.3 9 5 12 5z"/>
                 <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
                 <path fill="#FBBC05" d="M5.6 14.7c-.2-.7-.4-1.5-.4-2.7s.2-2 .4-2.7L1.9 6.4C.7 8.8 0 11.3 0 14s.7 5.2 1.9 7.6l3.7-2.9z"/>
                 <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.3-6.4-5.3L1.9 15.9C3.7 19.7 7.5 23 12 23z"/>
               </svg>
-              <span>{authLoading ? 'Menghubungkan ke Google...' : 'Masuk dengan Akun Google'}</span>
-            </button>
-
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-stone-800" />
-              <span className="flex-shrink mx-3 text-stone-500 text-[10px] uppercase tracking-wider">Atau</span>
-              <div className="flex-grow border-t border-stone-800" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGuestLogin}
-              className="w-full py-3 px-6 bg-stone-800 hover:bg-stone-700 active:bg-stone-900 text-stone-200 font-semibold rounded-2xl transition-all border border-stone-700 flex items-center justify-center gap-2 cursor-pointer text-xs"
-            >
-              <span>🚀 Lanjutkan Tanpa Login (Mode Offline)</span>
+              <span>Masuk dengan Google</span>
             </button>
           </div>
 
-          <div className="pt-3 border-t border-stone-800 text-[11px] text-stone-500">
+          <div className="pt-3 border-t border-stone-800 text-[11px] text-stone-500 text-center">
             {state.school.kab} · Sistem Raport Tahassus Al-Qur'an
           </div>
         </div>
@@ -978,7 +1109,7 @@ export default function App() {
         onClose={() => setIsSidebarOpen(false)}
         theme={theme}
         onSetTheme={setTheme}
-        authUser={authUser || (isGuest ? { email: 'offline.user@madrasah.local', displayName: 'Guru Pengampu (Mode Offline)' } : null)}
+        authUser={authUser}
         onLogout={handleLogoutClick}
       />
 
