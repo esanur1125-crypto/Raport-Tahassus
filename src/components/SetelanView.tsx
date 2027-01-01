@@ -13,7 +13,7 @@ import { KopSuratHeader, resolveKopConfig } from './KopSuratHeader';
 import { PWAInstallButton } from './PWAInstallButton';
 import { downloadJsonBackup } from '../utils/storage';
 import { getSurahTargetCount, normalizeSemester } from '../utils/calculations';
-import { googleSignIn, initAuth, getAccessToken } from '../utils/supabaseAuth';
+import { getAccessToken } from '../utils/supabaseAuth';
 import { exportStateToGoogleSheets, importStateFromGoogleSheets } from '../utils/sheetsService';
 import {
   Building2,
@@ -68,7 +68,6 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
   const [sheetsLoading, setSheetsLoading] = useState(false);
   const [sheetsMsg, setSheetsMsg] = useState<string | null>(null);
   const [sheetsErr, setSheetsErr] = useState<string | null>(null);
-  const [isGoogleAuthed, setIsGoogleAuthed] = useState(false);
   const [manualSheetId, setManualSheetId] = useState(() => localStorage.getItem('raport_tahassus_spreadsheet_id') || '');
 
   const handleSaveSheetId = () => {
@@ -265,43 +264,14 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
     e.target.value = '';
   };
 
-  useEffect(() => {
-    const unsub = initAuth(
-      () => setIsGoogleAuthed(true),
-      () => setIsGoogleAuthed(false)
-    );
-    return () => unsub?.();
-  }, []);
-
-  const handleGoogleAuthLogin = async () => {
-    setSheetsErr(null);
-    setSheetsLoading(true);
-    try {
-      const res = await googleSignIn();
-      if (res) {
-        setIsGoogleAuthed(true);
-        setSheetsMsg('Berhasil masuk dengan akun Google.');
-        setTimeout(() => setSheetsMsg(null), 3000);
-      } else {
-        setSheetsMsg('Mengarahkan ke halaman login Google...');
-      }
-    } catch (err: any) {
-      setSheetsErr(err?.message || 'Gagal masuk dengan Google.');
-    } finally {
-      setSheetsLoading(false);
-    }
-  };
-
   const handleSyncToSheets = async () => {
     setSheetsErr(null);
     setSheetsMsg(null);
     setSheetsLoading(true);
     try {
-      let token = await getAccessToken();
+      const token = await getAccessToken();
       if (!token) {
-        const res = await googleSignIn();
-        if (!res) throw new Error('Autentikasi Google diperlukan.');
-        token = res.accessToken;
+        throw new Error('Login Google sudah dinonaktifkan. Gunakan fitur Cadangan & Pemulihan Data (JSON) atau sinkronisasi Supabase.');
       }
       const spreadsheetId = await exportStateToGoogleSheets(fullState, token);
       setSheetsMsg(`Berhasil menyinkronkan data ke Google Sheets! ID: ${spreadsheetId}`);
@@ -318,11 +288,9 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
     if (!window.confirm('Tarik data dari Google Sheets akan menimpa data lokal saat ini. Lanjutkan?')) return;
     setSheetsLoading(true);
     try {
-      let token = await getAccessToken();
+      const token = await getAccessToken();
       if (!token) {
-        const res = await googleSignIn();
-        if (!res) throw new Error('Autentikasi Google diperlukan.');
-        token = res.accessToken;
+        throw new Error('Login Google sudah dinonaktifkan. Gunakan fitur Cadangan & Pemulihan Data (JSON) atau sinkronisasi Supabase.');
       }
       const restored = await importStateFromGoogleSheets(token);
       onRestoreState(restored);
@@ -1867,22 +1835,6 @@ export const SetelanView: React.FC<SetelanViewProps> = ({
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
               Hubungkan aplikasi dengan Google Sheets untuk menyimpan, menyinkronkan, dan mencadangkan data raport, siswa, jurnal, dan absensi di cloud.
             </p>
-          </div>
-          <div>
-            {isGoogleAuthed ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-full text-xs font-semibold">
-                <Check className="w-3.5 h-3.5" /> Terhubung Google
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={handleGoogleAuthLogin}
-                disabled={sheetsLoading}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-700 cursor-pointer shadow-2xs"
-              >
-                <span>Masuk dengan Google</span>
-              </button>
-            )}
           </div>
         </div>
 

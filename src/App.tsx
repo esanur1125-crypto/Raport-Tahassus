@@ -9,7 +9,6 @@ import {
   initAuth,
   signInWithEmail,
   signUpWithEmail,
-  googleSignIn,
   logout,
   AppAuthUser
 } from './utils/supabaseAuth';
@@ -359,24 +358,6 @@ export default function App() {
       }
     } catch (err: any) {
       setAuthError(err?.message || 'Gagal melakukan autentikasi.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleLoginClick = async () => {
-    setAuthError(null);
-    setAuthNotice(null);
-    setAuthLoading(true);
-    try {
-      const res = await googleSignIn();
-      if (res) {
-        setAuthUser(res.user);
-        const cloudState = await loadUserStateFromCloud(res.user.uid);
-        if (cloudState) applyCloudState(cloudState);
-      }
-    } catch (err: any) {
-      setAuthError(err?.message || 'Gagal masuk dengan Google.');
     } finally {
       setAuthLoading(false);
     }
@@ -1064,29 +1045,6 @@ export default function App() {
                 : 'Daftar Akun Baru'}
             </button>
           </form>
-
-          <div className="relative flex py-0.5 items-center">
-            <div className="flex-grow border-t border-stone-800" />
-            <span className="flex-shrink mx-3 text-stone-500 text-[10px] uppercase tracking-wider">Atau</span>
-            <div className="flex-grow border-t border-stone-800" />
-          </div>
-
-          <div>
-            <button
-              type="button"
-              onClick={handleLoginClick}
-              disabled={authLoading}
-              className="w-full min-h-[44px] py-2.5 px-5 bg-white hover:bg-stone-100 text-stone-800 font-semibold rounded-2xl transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 text-xs sm:text-sm"
-            >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.4l3.7 2.9C6.5 7.3 9 5 12 5z"/>
-                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
-                <path fill="#FBBC05" d="M5.6 14.7c-.2-.7-.4-1.5-.4-2.7s.2-2 .4-2.7L1.9 6.4C.7 8.8 0 11.3 0 14s.7 5.2 1.9 7.6l3.7-2.9z"/>
-                <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.3-6.4-5.3L1.9 15.9C3.7 19.7 7.5 23 12 23z"/>
-              </svg>
-              <span>Masuk dengan Google</span>
-            </button>
-          </div>
 
           <div className="pt-3 border-t border-stone-800 text-[11px] text-stone-500 text-center">
             {state.school.kab} · Sistem Raport Tahassus Al-Qur'an

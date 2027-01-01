@@ -151,29 +151,6 @@ export const signUpWithEmail = async (
   };
 };
 
-export const googleSignIn = async (): Promise<{ user: AppAuthUser; accessToken: string } | null> => {
-  if (!supabase) {
-    throw new Error(NOT_CONFIGURED_MSG);
-  }
-
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: window.location.origin,
-      queryParams: {
-        prompt: 'select_account'
-      }
-    }
-  });
-
-  if (error) {
-    throw new Error(error.message || 'Gagal menghubungkan ke login Google melalui Supabase.');
-  }
-
-  // OAuth flow redirects browser away; session resolves via onAuthStateChange on return
-  return null;
-};
-
 export const getAccessToken = async (): Promise<string | null> => {
   if (cachedSession?.provider_token) return cachedSession.provider_token;
   if (!supabase) return null;
